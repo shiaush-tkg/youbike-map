@@ -99,6 +99,19 @@
       min-height: 460px;
       z-index: 1;
     }
+    /* 手機版地圖高度精準佔用螢幕 8/13 */
+    @media (max-width: 1023px) {
+      .map-card-wrapper {
+        flex: none;
+        height: calc(100vh * 8 / 13);
+        height: calc(100dvh * 8 / 13);
+        min-height: 0;
+      }
+      #map {
+        height: 100%;
+        min-height: 0;
+      }
+    }
     .leaflet-popup-content-wrapper {
       border-radius: 14px;
       box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18);
@@ -460,7 +473,7 @@
       </div>
 
       <!-- Leaflet 地圖容器 -->
-      <div class="bg-white rounded-2xl shadow-sm border border-teal-100 overflow-hidden flex-1 min-h-[460px] lg:min-h-[600px] relative">
+      <div class="map-card-wrapper bg-white rounded-2xl shadow-sm border border-teal-100 overflow-hidden flex-1 min-h-[460px] lg:min-h-[600px] relative">
         <div id="map"></div>
       </div>
     </section>
