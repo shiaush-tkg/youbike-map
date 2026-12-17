@@ -405,27 +405,12 @@
     <!-- 右側地圖主區 -->
     <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-3 order-1 lg:order-2">
 
-      <!-- 地圖上方並排狀態列：半徑內站點數 + 借車/還車膠囊切換 + 立即重新整理車況 -->
+      <!-- 地圖上方並排狀態列：借車/還車膠囊切換 + 立即重新整理車況 -->
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
-        <!-- 半徑內站點數 -->
-        <div class="md:col-span-4 bg-white rounded-2xl shadow-sm border border-teal-100 px-4 py-3 flex items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-semibold text-slate-500">半徑內站點數</p>
-            <div class="flex items-baseline gap-1.5 mt-0.5">
-              <span id="station-count" class="text-2xl font-bold text-theme-primary">0</span>
-              <span class="text-xs font-medium text-slate-500">站</span>
-            </div>
-          </div>
-          <div class="text-right text-xs text-slate-500">
-            <p>最後更新</p>
-            <p id="last-updated-time" class="font-semibold text-slate-700 mt-0.5">--:--:--</p>
-          </div>
-        </div>
-
         <!-- 膠囊狀模式切換按鈕：借車 / 還車 -->
         <div
           id="display-mode-container"
-          class="md:col-span-5 bg-white rounded-2xl shadow-sm border-2 border-[#C6174E]/35 px-2.5 py-2 flex items-center justify-center gap-2 transition-colors"
+          class="md:col-span-8 bg-white rounded-2xl shadow-sm border-2 border-[#C6174E]/35 px-2.5 py-2 flex items-center justify-center gap-2 transition-colors"
         >
           <button
             id="display-borrow-btn"
@@ -449,7 +434,7 @@
         <button
           id="refresh-btn"
           type="button"
-          class="md:col-span-3 bg-theme-secondary hover:opacity-95 active:scale-[0.99] text-slate-800 border border-teal-200/80 rounded-2xl shadow-sm px-4 py-3 flex items-center justify-center gap-2 font-bold text-sm transition cursor-pointer whitespace-nowrap"
+          class="md:col-span-4 bg-theme-secondary hover:opacity-95 active:scale-[0.99] text-slate-800 border border-teal-200/80 rounded-2xl shadow-sm px-4 py-3 flex items-center justify-center gap-2 font-bold text-sm transition cursor-pointer whitespace-nowrap"
         >
           <span id="refresh-icon" class="inline-block">🔄</span>
           <span id="refresh-text">立即重新整理車況</span>
@@ -819,7 +804,6 @@
         pill.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200";
         showBanner("因瀏覽器 CORS 安全性限制或網路無法連線至官方 API，目前自動切換為臺南地區備援示範資料。", "warning");
       } finally {
-        document.getElementById("last-updated-time").textContent = formatNowTime();
         refreshIcon.classList.remove("animate-spin");
         refreshText.textContent = "立即重新整理車況";
         renderStationsInRadius();
@@ -839,8 +823,6 @@
         }))
         .filter((st) => st.distance <= state.radius)
         .sort((a, b) => a.distance - b.distance);
-
-      document.getElementById("station-count").textContent = withinRadius.length;
 
       // 在地圖上繪製站點
       const markerRefs = {};
@@ -979,7 +961,6 @@
       const borrowBtn = document.getElementById("display-borrow-btn");
       const returnBtn = document.getElementById("display-return-btn");
       const modeContainer = document.getElementById("display-mode-container");
-      const stationCountEl = document.getElementById("station-count");
       const legendTitle = document.getElementById("legend-title");
       const legendDotFull = document.getElementById("legend-dot-full");
       const legendEmptyText = document.getElementById("legend-empty-text");
@@ -987,16 +968,14 @@
       if (displayMode === "borrow") {
         borrowBtn.className = "flex-1 px-3 py-2.5 rounded-full text-xs sm:text-sm font-bold border-2 transition flex items-center justify-center gap-1.5 mode-borrow-active cursor-pointer whitespace-nowrap";
         returnBtn.className = "flex-1 px-3 py-2.5 rounded-full text-xs sm:text-sm font-bold border-2 transition flex items-center justify-center gap-1.5 mode-return-inactive cursor-pointer whitespace-nowrap";
-        modeContainer.className = "md:col-span-5 bg-white rounded-2xl shadow-sm border-2 border-[#C6174E]/35 px-2.5 py-2 flex items-center justify-center gap-2 transition-colors";
-        stationCountEl.style.color = "#C6174E";
+        modeContainer.className = "md:col-span-8 bg-white rounded-2xl shadow-sm border-2 border-[#C6174E]/35 px-2.5 py-2 flex items-center justify-center gap-2 transition-colors";
         legendTitle.textContent = "站點可借車數圖例（借車模式）";
         legendDotFull.style.backgroundColor = "#C6174E";
         legendEmptyText.textContent = "無車 (0)";
       } else {
         returnBtn.className = "flex-1 px-3 py-2.5 rounded-full text-xs sm:text-sm font-bold border-2 transition flex items-center justify-center gap-1.5 mode-return-active cursor-pointer whitespace-nowrap";
         borrowBtn.className = "flex-1 px-3 py-2.5 rounded-full text-xs sm:text-sm font-bold border-2 transition flex items-center justify-center gap-1.5 mode-borrow-inactive cursor-pointer whitespace-nowrap";
-        modeContainer.className = "md:col-span-5 bg-white rounded-2xl shadow-sm border-2 border-[#2A4B7C]/35 px-2.5 py-2 flex items-center justify-center gap-2 transition-colors";
-        stationCountEl.style.color = "#2A4B7C";
+        modeContainer.className = "md:col-span-8 bg-white rounded-2xl shadow-sm border-2 border-[#2A4B7C]/35 px-2.5 py-2 flex items-center justify-center gap-2 transition-colors";
         legendTitle.textContent = "站點可停空位圖例（還車模式）";
         legendDotFull.style.backgroundColor = "#2A4B7C";
         legendEmptyText.textContent = "已滿 (0)";
