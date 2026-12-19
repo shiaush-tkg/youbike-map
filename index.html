@@ -773,15 +773,14 @@
     }
 
     /**
-     * 依地圖容器較短邊貼合顯示搜尋半徑圓圈（500m 原為 80%，半徑放大 1/4 後占 100%，邊距為 0）
+     * 依地圖容器較短邊貼合後，再將圓圈視覺半徑加大原半徑的 1/5（乘以 1.2 倍）
      */
     function fitRadiusCircle(animate = false) {
       if (!map || !radiusCircle) return;
-      map.fitBounds(radiusCircle.getBounds(), {
-        padding: [0, 0],
-        maxZoom: 19,
-        animate
-      });
+      const bounds = radiusCircle.getBounds();
+      const baseZoom = map.getBoundsZoom(bounds, false, [0, 0]);
+      const targetZoom = Math.min(19, baseZoom + Math.log2(1.2));
+      map.setView(bounds.getCenter(), targetZoom, { animate });
     }
 
     /**
