@@ -773,14 +773,12 @@
     }
 
     /**
-     * 依地圖容器較短邊自動計算 10% 邊距，使搜尋半徑圓圈直徑占畫面 80%
+     * 依地圖容器較短邊貼合顯示搜尋半徑圓圈（500m 原為 80%，半徑放大 1/4 後占 100%，邊距為 0）
      */
     function fitRadiusCircle(animate = false) {
       if (!map || !radiusCircle) return;
-      const size = map.getSize();
-      const pad = Math.max(0, Math.round(Math.min(size.x, size.y) * 0.1));
       map.fitBounds(radiusCircle.getBounds(), {
-        padding: [pad, pad],
+        padding: [0, 0],
         maxZoom: 19,
         animate
       });
