@@ -425,7 +425,7 @@
         class="hidden absolute top-[120px] right-[10px] z-[800] max-w-[210px] bg-slate-900/90 text-white text-[11px] font-medium px-3 py-1.5 rounded-xl shadow-lg pointer-events-none leading-snug"
       ></div>
 
-      <!-- 右下角：回到目前定位按鈕 ＋ 單行小膠囊狀態（綠點＋時間） -->
+      <!-- 右下角：回到目前定位／地標中心按鈕 ＋ 單行小膠囊狀態（綠點＋時間） -->
       <div class="map-bottom-float absolute right-3 sm:right-4 z-[600] flex flex-col items-end gap-2">
         <button
           id="recenterGpsBtn"
@@ -433,7 +433,7 @@
           class="hidden items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-brand-border rounded-full shadow-lg px-3 py-1.5 text-[11px] sm:text-xs font-bold text-brand-primary hover:bg-brand-surface active:scale-95 transition cursor-pointer"
         >
           <span>🎯</span>
-          <span>回到目前定位</span>
+          <span id="recenterLabel">回到目前定位</span>
         </button>
 
         <div
@@ -589,6 +589,7 @@
     const lastUpdatedEl = document.getElementById('lastUpdated');
     const gpsStatusBox = document.getElementById('gpsStatusBox');
     const recenterGpsBtn = document.getElementById('recenterGpsBtn');
+    const recenterLabel = document.getElementById('recenterLabel');
     const compassBtn = document.getElementById('compassBtn');
     const compassNeedle = document.getElementById('compassNeedle');
     const compassToast = document.getElementById('compassToast');
@@ -661,10 +662,22 @@
     }
 
     /**
-     * 控制右下角「🎯 回到目前定位」按鈕顯示
+     * 控制右下角「🎯 回到中心」按鈕顯示與文字（GPS 與所有地標皆適用）
      */
     function updateRecenterButtonVisibility() {
-      const shouldShow = state.currentLandmarkKey === 'gps' && state.hasGpsFix && !state.followUser;
+      const isGps = state.currentLandmarkKey === 'gps';
+      const shouldShow = isGps ? (state.hasGpsFix && !state.followUser) : !state.followUser;
+
+      if (recenterLabel) {
+        if (isGps) {
+          recenterLabel.textContent = '回到目前定位';
+        } else {
+          const landmark = LANDMARKS[state.currentLandmarkKey];
+          const shortName = landmark ? landmark.name.replace('臺南市私立', '').replace('高級中學', '中學') : '地標中心';
+          recenterLabel.textContent = `回到${shortName}`;
+        }
+      }
+
       if (shouldShow) {
         recenterGpsBtn.classList.remove('hidden');
         recenterGpsBtn.classList.add('inline-flex');
@@ -884,6 +897,7 @@
 
     function fallbackToDefaultLandmark() {
       state.currentLandmarkKey = 'deguang';
+      state.followUser = true;
       landmarkSelect.value = 'deguang';
       updateLandmarkOverlay(true);
       renderStations();
@@ -982,9 +996,9 @@
 
       stationLayerGroup = L.layerGroup().addTo(map);
 
-      // 手動拖曳地圖時暫停 GPS 自動跟隨，並顯示「回到目前定位」按鈕
+      // 手動拖曳地圖時暫停跟隨／標記為已偏離中心，並顯示「回到中心」按鈕
       map.on('dragstart', () => {
-        if (state.currentLandmarkKey === 'gps' && state.followUser) {
+        if (state.followUser) {
           state.followUser = false;
           updateRecenterButtonVisibility();
         }
@@ -1277,12 +1291,15 @@
       stopGpsTracking();
       hideGpsMessage();
       state.currentLandmarkKey = selected;
+      state.followUser = true;
       updateLandmarkOverlay(true);
       renderStations();
+      updateRecenterButtonVisibility();
     });
 
     recenterGpsBtn.addEventListener('click', () => {
-      if (!state.hasGpsFix || !map) return;
+      if (!map) return;
+      if (state.currentLandmarkKey === 'gps' && !state.hasGpsFix) return;
       state.followUser = true;
       map.invalidateSize();
       fitRadiusCircle(true);
