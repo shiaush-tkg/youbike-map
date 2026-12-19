@@ -232,23 +232,23 @@
 <body class="h-full flex flex-col bg-brand-surface text-slate-900">
 
   <!-- 頂部品牌標題列 -->
-  <header class="bg-brand-primary text-white shadow-md z-30 shrink-0 px-2 py-1.5 sm:px-4 sm:py-2">
-    <div class="w-full flex flex-row sm:flex-col items-center sm:items-stretch justify-between gap-1.5 sm:gap-1 min-w-0">
-      <!-- 手機版：徽章＋標題＋名片＋掃描按鈕縮成單行；桌面版維持兩行 -->
-      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
-        <div class="shrink-0 w-7 h-7 sm:w-[42px] sm:h-[42px] rounded-full bg-white border-2 border-white/90 shadow-md flex items-center justify-center">
-          <span class="inline-flex items-center justify-center text-[17px] sm:text-[27px] leading-none select-none scale-[1.2] -translate-y-[3.5px] sm:-translate-y-[5.25px]" aria-hidden="true">🚲</span>
+  <header class="bg-brand-primary text-white shadow-md z-30 shrink-0 px-3 py-1.5 sm:px-4 sm:py-2">
+    <div class="w-full flex flex-col items-stretch justify-between gap-1 min-w-0">
+      <!-- 第一行：徽章＋標題 -->
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="shrink-0 w-9 h-9 sm:w-[42px] sm:h-[42px] rounded-full bg-white border-2 border-white/90 shadow-md flex items-center justify-center">
+          <span class="inline-flex items-center justify-center text-[22px] sm:text-[27px] leading-none select-none scale-[1.2] -translate-y-[4.5px] sm:-translate-y-[5.25px]" aria-hidden="true">🚲</span>
         </div>
         <h1 class="header-title font-extrabold tracking-tight min-w-0">
           德光 YouBike 2.0 即時地圖
         </h1>
       </div>
 
-      <!-- 作者名片＋右側「手機掃描」按鈕 -->
-      <div class="flex items-center justify-end sm:justify-between gap-1 sm:gap-2 shrink-0 sm:shrink min-w-0">
+      <!-- 第二行：作者名片＋右側「手機掃描」按鈕 -->
+      <div class="flex items-center justify-between gap-2 min-w-0">
         <div
           id="authorMiniCard"
-          class="text-[10px] sm:text-xs font-medium text-white/95 bg-white/10 border border-white/20 rounded-full px-1.5 py-0.5 sm:px-3 sm:py-1 truncate max-w-[92px] sm:max-w-none"
+          class="text-[11px] sm:text-xs font-medium text-white/95 bg-white/10 border border-white/20 rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 truncate"
           title="德光中學｜王小明"
         >
           德光中學｜王小明
@@ -257,7 +257,7 @@
         <button
           id="openQrBtn"
           type="button"
-          class="shrink-0 inline-flex items-center gap-0.5 sm:gap-1 bg-white text-brand-primary hover:bg-brand-surface text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1 rounded-full shadow-sm active:scale-95 transition cursor-pointer whitespace-nowrap"
+          class="shrink-0 inline-flex items-center gap-1 bg-white text-brand-primary hover:bg-brand-surface text-[11px] sm:text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1 rounded-full shadow-sm active:scale-95 transition cursor-pointer whitespace-nowrap"
         >
           <span>📱</span>
           <span>手機掃描</span>
