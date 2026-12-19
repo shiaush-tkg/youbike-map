@@ -780,13 +780,13 @@
     }
 
     /**
-     * 依地圖容器較短邊貼合後，再將圓圈視覺半徑加大原半徑的 1/5（乘以 1.2 倍）
+     * 依地圖容器較短邊貼合後，將圓圈視覺半徑縮小 1/4（由 1.2 倍改為 0.9 倍），略小於地圖
      */
     function fitRadiusCircle(animate = false) {
       if (!map || !radiusCircle) return;
       const bounds = radiusCircle.getBounds();
       const baseZoom = map.getBoundsZoom(bounds, false, [0, 0]);
-      const targetZoom = Math.min(19, baseZoom + Math.log2(1.2));
+      const targetZoom = Math.min(19, baseZoom + Math.log2(0.9));
       map.setView(bounds.getCenter(), targetZoom, { animate });
     }
 
