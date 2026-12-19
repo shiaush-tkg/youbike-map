@@ -227,9 +227,25 @@
     details[open] .chevron-icon {
       transform: rotate(180deg);
     }
+
+    /* 手機版動態視窗高度相容（避免被瀏覽器網址列／工具列遮擋） */
+    .app-shell {
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* 底部浮動標籤避開 iPhone 底部安全區域 */
+    .map-bottom-float {
+      bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 640px) {
+      .map-bottom-float {
+        bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+      }
+    }
   </style>
 </head>
-<body class="h-screen overflow-hidden flex flex-col bg-brand-surface text-slate-900">
+<body class="app-shell overflow-hidden flex flex-col bg-brand-surface text-slate-900">
 
   <!-- 頂部品牌標題列（手機版 2 行、電腦版單行左右對齊） -->
   <header class="bg-brand-primary text-white shadow-md z-30 shrink-0 px-3 py-1.5 sm:px-5 sm:py-2.5">
@@ -382,7 +398,7 @@
     </aside>
 
     <!-- 地圖主容器 -->
-    <main class="relative flex-1 w-full min-h-[260px] overflow-hidden">
+    <main class="relative flex-1 w-full min-h-0 overflow-hidden">
       <div id="map" class="w-full h-full z-10"></div>
 
       <!-- 右上角（圖層切換器下方）：可點擊的 N 指北針按鈕 -->
@@ -410,7 +426,7 @@
       ></div>
 
       <!-- 右下角：回到目前定位按鈕 ＋ 單行小膠囊狀態（綠點＋時間） -->
-      <div class="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-[500] flex flex-col items-end gap-2">
+      <div class="map-bottom-float absolute right-3 sm:right-4 z-[600] flex flex-col items-end gap-2">
         <button
           id="recenterGpsBtn"
           type="button"
@@ -431,7 +447,7 @@
       </div>
 
       <!-- 左下角：車位數量圖例 -->
-      <div class="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-[500] bg-white/95 backdrop-blur-sm border border-brand-border rounded-2xl shadow-lg px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs font-semibold text-slate-700">
+      <div class="map-bottom-float absolute left-3 sm:left-4 z-[600] bg-white/95 backdrop-blur-sm border border-brand-border rounded-2xl shadow-lg px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs font-semibold text-slate-700">
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-green-600"></span>≥5</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-600"></span>1–4</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>0</span>
