@@ -270,36 +270,6 @@
           id="landmarkSelect"
           class="flex-1 min-w-0 bg-brand-surface border border-brand-border text-slate-900 text-sm font-medium rounded-xl px-2.5 py-1 sm:px-3 sm:py-2 focus:outline-none focus:ring-2 focus:ring-brand-accent"
         >
-          德光中學｜高二1班｜01號｜王小明
-        </div>
-
-        <button
-          id="openQrBtn"
-          type="button"
-          class="shrink-0 inline-flex items-center gap-1 bg-white text-brand-primary hover:bg-brand-surface text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full shadow-sm active:scale-95 transition cursor-pointer"
-        >
-          <span>📱</span>
-          <span>手機掃描</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- 主內容區：桌面版左側邊欄＋右側地圖；手機版上方控制區＋下方地圖 -->
-  <div class="flex-1 flex flex-col md:flex-row min-h-0 w-full relative overflow-hidden">
-
-    <!-- 精簡側邊欄（手機版為上方控制區） -->
-    <aside class="w-full md:w-[320px] lg:w-[350px] bg-white border-b md:border-b-0 md:border-r border-brand-border z-20 shrink-0 p-3 sm:p-4 flex flex-col gap-3 overflow-y-auto max-h-[55vh] md:max-h-none">
-
-      <!-- 單一列並排顯示「📍 位置」標籤與下拉選單 -->
-      <div class="flex items-center gap-2">
-        <label for="landmarkSelect" class="shrink-0 text-sm font-bold text-brand-primary whitespace-nowrap">
-          📍 位置
-        </label>
-        <select
-          id="landmarkSelect"
-          class="flex-1 min-w-0 bg-brand-surface border border-brand-border text-slate-900 text-sm font-medium rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-accent"
-        >
           <option value="gps">📡 目前位置（手機 GPS）</option>
           <option value="deguang" selected>🏫 臺南市私立德光高級中學</option>
           <option value="train">🚆 臺南火車站</option>
@@ -428,7 +398,7 @@
         class="hidden absolute top-[120px] right-[10px] z-[800] max-w-[210px] bg-slate-900/90 text-white text-[11px] font-medium px-3 py-1.5 rounded-xl shadow-lg pointer-events-none leading-snug"
       ></div>
 
-      <!-- 右下角：回到目前定位按鈕 ＋ 資料來源狀態與最後更新時間 -->
+      <!-- 右下角：回到目前定位按鈕 ＋ 單行小膠囊狀態（綠點＋時間） -->
       <div class="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-[500] flex flex-col items-end gap-2">
         <button
           id="recenterGpsBtn"
@@ -441,15 +411,11 @@
 
         <div
           id="statusBadge"
-          class="bg-white/95 backdrop-blur-sm border border-brand-border rounded-2xl shadow-lg px-3 py-2 flex flex-col gap-0.5 max-w-[220px]"
+          title="載入資料中..."
+          class="bg-white/95 backdrop-blur-sm border border-brand-border rounded-full shadow-lg px-2.5 py-1 flex items-center gap-1.5"
         >
-          <div class="flex items-center gap-2">
-            <span id="sourceDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-            <span id="sourceText" class="text-[11px] sm:text-xs font-bold text-slate-800">載入資料中...</span>
-          </div>
-          <div class="text-[10px] sm:text-[11px] text-slate-500 tabular-nums">
-            最後更新：<span id="lastUpdated">--:--:--</span>
-          </div>
+          <span id="sourceDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+          <span id="lastUpdated" class="text-[10px] sm:text-[11px] font-semibold text-slate-700 tabular-nums">--:--:--</span>
         </div>
       </div>
 
@@ -591,8 +557,8 @@
     const modeReturnBtn = document.getElementById('modeReturnBtn');
     const refreshBtn = document.getElementById('refreshBtn');
     const refreshIcon = document.getElementById('refreshIcon');
+    const statusBadge = document.getElementById('statusBadge');
     const sourceDot = document.getElementById('sourceDot');
-    const sourceText = document.getElementById('sourceText');
     const lastUpdatedEl = document.getElementById('lastUpdated');
     const gpsStatusBox = document.getElementById('gpsStatusBox');
     const recenterGpsBtn = document.getElementById('recenterGpsBtn');
@@ -1145,20 +1111,21 @@
     }
 
     /**
-     * 更新右下角資料來源狀態徽章
+     * 更新右下角單行小膠囊狀態（綠點＋時間）
      */
     function updateStatusBadge(isLive, updateTime) {
       state.isLiveApi = isLive;
       state.lastUpdated = updateTime;
-      lastUpdatedEl.textContent = formatTime(updateTime);
+      const timeStr = formatTime(updateTime);
+      lastUpdatedEl.textContent = timeStr;
 
       sourceDot.classList.remove('animate-pulse', 'bg-amber-500', 'bg-emerald-500', 'bg-sky-500');
       if (isLive) {
         sourceDot.classList.add('bg-emerald-500');
-        sourceText.textContent = '即時 API';
+        statusBadge.title = `即時 API｜最後更新：${timeStr}`;
       } else {
         sourceDot.classList.add('bg-sky-500');
-        sourceText.textContent = '備援示範資料';
+        statusBadge.title = `備援示範資料｜最後更新：${timeStr}`;
       }
     }
 
