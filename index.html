@@ -62,34 +62,34 @@
       --brand-green: #93A947;   /* 輔色：Macaw Green */
       --brand-coral: #E6967D;   /* 點綴色：Coral Reef */
     }
-
-    html, body {
-      height: 100%;
-      margin: 0;
-      padding: 0;
-      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
-      background-color: var(--brand-surface);
-      color: #0f172a;
-      overflow-x: hidden;
+    /* 自訂滑桿樣式（專業簡潔觸控體驗） */
+    #radiusSlider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e2e8f0;
+      height: 5px;
+      border-radius: 9999px;
+      outline: none;
     }
-
-    /* 單行標題隨螢幕寬度自動縮放不換行 */
-    .header-title {
-      font-size: clamp(0.75rem, 3.2vw, 1.45rem);
-      line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* 手機版滑桿圓點放大，方便手指拖曳 */
     #radiusSlider::-webkit-slider-thumb {
-      width: 22px;
-      height: 22px;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--brand-primary);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
     }
     #radiusSlider::-moz-range-thumb {
-      width: 22px;
-      height: 22px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--brand-primary);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
     }
 
     /* 自訂站點標籤容器（移除 Leaflet 預設底色與邊框） */
@@ -269,37 +269,76 @@
   <!-- 主內容區：桌面版左側邊欄＋右側地圖；手機版上方控制區＋下方地圖 -->
   <div class="flex-1 flex flex-col md:flex-row min-h-0 w-full relative overflow-hidden">
 
-    <!-- 精簡側邊欄（手機版為上方控制區，按鈕放大至適合手指觸控） -->
-    <aside class="w-full md:w-[320px] lg:w-[350px] bg-white border-b md:border-b-0 md:border-r border-brand-border z-20 shrink-0 p-2.5 sm:p-4 flex flex-col gap-2 sm:gap-3 overflow-y-auto max-h-[48vh] md:max-h-none">
+    <!-- 精簡側邊欄（專業緊湊版：釋放更多地圖空間） -->
+    <aside class="w-full md:w-[320px] lg:w-[340px] bg-white/95 backdrop-blur-sm border-b md:border-b-0 md:border-r border-brand-border shadow-sm z-20 shrink-0 p-2 sm:p-3.5 flex flex-col gap-1.5 sm:gap-2.5 overflow-y-auto max-h-[38vh] md:max-h-none">
 
-      <!-- 單一列並排顯示「📍 位置」標籤與下拉選單 -->
-      <div class="flex items-center gap-2">
-        <label for="landmarkSelect" class="shrink-0 text-sm font-bold text-brand-primary whitespace-nowrap">
-          📍 位置
-        </label>
-        <select
-          id="landmarkSelect"
-          class="flex-1 min-w-0 min-h-[42px] bg-brand-surface border border-brand-border text-slate-900 text-sm font-medium rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+      <!-- 第 1 列：位置選單 ＋ 重新整理按鈕 -->
+      <div class="flex items-center gap-1.5">
+        <div class="relative flex-1 min-w-0">
+          <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm" aria-hidden="true">📍</span>
+          <select
+            id="landmarkSelect"
+            aria-label="選擇中心位置"
+            class="w-full min-h-[38px] bg-brand-surface border border-brand-border text-slate-900 text-xs sm:text-sm font-semibold rounded-xl pl-8 pr-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-accent transition"
+          >
+            <option value="gps">目前位置（手機 GPS）</option>
+            <option value="deguang" selected>德光高級中學</option>
+            <option value="train">臺南火車站</option>
+            <option value="hsr">高鐵台南站</option>
+          </select>
+        </div>
+
+        <button
+          id="refreshBtn"
+          type="button"
+          title="立即重新整理車況"
+          aria-label="立即重新整理車況"
+          class="shrink-0 inline-flex items-center justify-center gap-1 min-w-[38px] min-h-[38px] px-2.5 bg-white hover:bg-brand-surface active:scale-95 text-brand-primary border border-brand-border rounded-xl text-xs font-bold shadow-sm transition cursor-pointer"
         >
-          <option value="gps">📡 目前位置（手機 GPS）</option>
-          <option value="deguang" selected>🏫 臺南市私立德光高級中學</option>
-          <option value="train">🚆 臺南火車站</option>
-          <option value="hsr">🚄 高鐵台南站</option>
-        </select>
+          <span id="refreshIcon" class="text-sm leading-none">🔄</span>
+          <span class="hidden md:inline">更新</span>
+        </button>
       </div>
 
-      <!-- GPS 狀態訊息提示框（非 alert） -->
+      <!-- GPS 狀態提示（精簡單行膠囊，非 alert） -->
       <div
         id="gpsStatusBox"
-        class="hidden text-xs rounded-xl px-3 py-2 border font-medium"
+        class="hidden text-[11px] leading-tight rounded-lg px-2.5 py-1.5 border font-medium truncate"
       ></div>
 
-      <!-- 半徑滑桿 -->
-      <div class="bg-brand-surface border border-brand-border rounded-xl px-3 py-1.5 sm:py-2">
-        <div class="flex items-center justify-between text-xs font-bold text-slate-700 leading-tight mb-1">
-          <span>搜尋半徑</span>
-          <span class="text-brand-primary tabular-nums">
-            <span id="radiusValue">500</span> m
+      <!-- 第 2 列：借還車分段切換 ＋ 站點數徽章 -->
+      <div class="flex items-center gap-1.5">
+        <div class="flex-1 grid grid-cols-2 gap-1 p-0.5 bg-brand-surface border border-brand-border rounded-full" role="group" aria-label="借還車模式切換">
+          <button
+            id="modeRentBtn"
+            type="button"
+            class="flex items-center justify-center gap-1 min-h-[34px] px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm"
+          >
+            <span>🚲</span>
+            <span>借車</span>
+          </button>
+          <button
+            id="modeReturnBtn"
+            type="button"
+            class="flex items-center justify-center gap-1 min-h-[34px] px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-transparent text-slate-600 hover:text-slate-900"
+          >
+            <span>🅿️</span>
+            <span>還車</span>
+          </button>
+        </div>
+
+        <div class="shrink-0 inline-flex items-center gap-1 min-h-[36px] bg-brand-surface border border-brand-border rounded-full px-2.5 text-[11px] font-semibold text-slate-600">
+          <span id="stationCount" class="text-sm font-extrabold text-brand-primary tabular-nums">0</span>
+          <span>站</span>
+        </div>
+      </div>
+
+      <!-- 第 3 列：緊湊型搜尋半徑滑桿 -->
+      <div class="flex items-center gap-2.5 bg-brand-surface border border-brand-border rounded-xl px-2.5 py-1.5 sm:flex-col sm:items-stretch sm:gap-1.5 sm:py-2">
+        <div class="flex items-center justify-between shrink-0 text-[11px] sm:text-xs font-bold text-slate-600">
+          <span class="hidden sm:inline">搜尋半徑</span>
+          <span class="text-brand-primary font-extrabold tabular-nums">
+            <span id="radiusValue">500</span>m
           </span>
         </div>
         <input
@@ -309,62 +348,23 @@
           max="2000"
           step="50"
           value="500"
-          class="block w-full h-7 sm:h-5 cursor-pointer"
+          aria-label="搜尋半徑"
+          class="flex-1 w-full cursor-pointer"
         />
-        <div class="flex justify-between text-[10px] text-slate-500 leading-none mt-0.5 tabular-nums">
+        <div class="hidden sm:flex justify-between text-[10px] text-slate-400 leading-none tabular-nums">
           <span>200m</span>
           <span>1000m</span>
           <span>2000m</span>
         </div>
       </div>
 
-      <!-- 操作列：站點數、膠囊狀雙模式按鈕、立即重新整理 -->
-      <div class="flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="inline-flex items-center gap-1.5 min-h-[40px] bg-brand-surface border border-brand-border rounded-full px-3 py-2 text-xs font-semibold text-slate-700">
-            <span>半徑內站點：</span>
-            <span id="stationCount" class="text-sm font-extrabold text-brand-primary tabular-nums">0</span>
-            <span>站</span>
-          </div>
-
-          <button
-            id="refreshBtn"
-            type="button"
-            class="inline-flex items-center justify-center gap-1 min-h-[40px] bg-white hover:bg-brand-surface active:scale-95 text-slate-800 border border-brand-border rounded-full px-3.5 py-2 text-xs font-bold shadow-sm transition cursor-pointer"
-          >
-            <span id="refreshIcon">🔄</span>
-            <span>立即重新整理車況</span>
-          </button>
-        </div>
-
-        <!-- 膠囊狀雙模式按鈕 -->
-        <div class="grid grid-cols-2 gap-1 p-1 bg-brand-surface border border-brand-border rounded-full" role="group" aria-label="借還車模式切換">
-          <button
-            id="modeRentBtn"
-            type="button"
-            class="flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2.5 sm:py-2 rounded-full text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm"
-          >
-            <span>🚲</span>
-            <span>借車</span>
-          </button>
-          <button
-            id="modeReturnBtn"
-            type="button"
-            class="flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2.5 sm:py-2 rounded-full text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-brand-border"
-          >
-            <span>🅿️</span>
-            <span>還車</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 預設收合的「📋 學生個人資訊」唯讀卡片（手機版與桌面版皆顯示，右下角含淡淡的 🚲 浮水印） -->
+      <!-- 預設收合的「📋 學生個人資訊」唯讀卡片 -->
       <details class="group bg-brand-surface border border-brand-border rounded-xl overflow-hidden shrink-0">
-        <summary class="flex items-center justify-between min-h-[42px] px-3 py-2.5 cursor-pointer select-none font-bold text-xs sm:text-sm text-brand-primary hover:bg-slate-200/50 transition">
+        <summary class="flex items-center justify-between min-h-[32px] px-2.5 py-1.5 cursor-pointer select-none font-bold text-[11px] sm:text-xs text-brand-primary hover:bg-slate-200/50 transition">
           <span>📋 學生個人資訊</span>
-          <span class="chevron-icon text-slate-500 transition-transform duration-200 text-xs">▼</span>
+          <span class="chevron-icon text-slate-500 transition-transform duration-200 text-[10px]">▼</span>
         </summary>
-        <div class="relative px-3 pb-3 pt-2 border-t border-brand-border bg-white text-xs text-slate-700 space-y-1.5 overflow-hidden">
+        <div class="relative px-3 pb-2.5 pt-2 border-t border-brand-border bg-white text-xs text-slate-700 space-y-1.5 overflow-hidden">
           <!-- 右下角浮水印圖示 -->
           <span
             class="pointer-events-none select-none absolute right-2 bottom-1 text-5xl opacity-20 leading-none"
@@ -798,7 +798,7 @@
         if (isAutoInit) {
           fallbackToDefaultLandmark();
         } else {
-          activateSimulatedGpsPreview('此環境不支援 GPS，已啟用模擬 GPS 預覽（點右上角 N 指北針可測試光錐旋轉）。');
+          activateSimulatedGpsPreview('模擬 GPS 預覽（點 N 可測試方向旋轉）');
         }
         return;
       }
@@ -813,7 +813,7 @@
       // 切換至 GPS 時先顯示藍點與方向光錐，避免等待期間畫面空白
       updateLandmarkOverlay(false);
       updateHeadingVisuals();
-      showGpsMessage('📡 正在追蹤您的 GPS 即時位置...', 'info');
+      showGpsMessage('📡 GPS 定位中...', 'info');
 
       state.watchId = navigator.geolocation.watchPosition(
         (position) => {
@@ -835,7 +835,7 @@
 
           if (isFirstFix) {
             isFirstFix = false;
-            showGpsMessage('已開啟 GPS 即時追蹤（拖曳地圖可暫停跟隨）。', 'success');
+            showGpsMessage('📍 GPS 追蹤中（拖曳地圖可暫停）', 'success');
             setTimeout(() => {
               if (map) {
                 map.invalidateSize();
@@ -852,10 +852,10 @@
           console.warn('GPS 追蹤失敗：', error);
           stopGpsTracking();
           if (isAutoInit) {
-            showGpsMessage('未取得 GPS 授權或訊號，已退回德光中學預設地標。', 'warn');
+            showGpsMessage('無 GPS 訊號，已切回德光中學', 'warn');
             fallbackToDefaultLandmark();
           } else {
-            activateSimulatedGpsPreview('已改用模擬 GPS（點右上角 N 可測試旋轉）。');
+            activateSimulatedGpsPreview('模擬 GPS 預覽（點 N 可測試方向旋轉）');
           }
         },
         {
@@ -1193,11 +1193,11 @@
     function setMode(mode) {
       state.mode = mode;
       if (mode === 'rent') {
-        modeRentBtn.className = 'flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2.5 sm:py-2 rounded-full text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm';
-        modeReturnBtn.className = 'flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2.5 sm:py-2 rounded-full text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-brand-border';
+        modeRentBtn.className = 'flex items-center justify-center gap-1 min-h-[34px] px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm';
+        modeReturnBtn.className = 'flex items-center justify-center gap-1 min-h-[34px] px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-transparent text-slate-600 hover:text-slate-900';
       } else {
-        modeReturnBtn.className = 'flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2.5 sm:py-2 rounded-full text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm';
-        modeRentBtn.className = 'flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2.5 sm:py-2 rounded-full text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-brand-border';
+        modeReturnBtn.className = 'flex items-center justify-center gap-1 min-h-[34px] px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm';
+        modeRentBtn.className = 'flex items-center justify-center gap-1 min-h-[34px] px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-transparent text-slate-600 hover:text-slate-900';
       }
       renderStations();
     }
