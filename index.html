@@ -184,11 +184,13 @@
 
     @keyframes gpsPulse {
       0% {
-        transform: translate(-50%, -50%) scale(0.7);
-        opacity: 0.85;
+        width: 20px;
+        height: 20px;
+        opacity: 0.75;
       }
       100% {
-        transform: translate(-50%, -50%) scale(2.8);
+        width: 96px;
+        height: 96px;
         opacity: 0;
       }
     }
@@ -200,57 +202,37 @@
       width: 18px;
       height: 18px;
       border-radius: 9999px;
-      background: #1d4ed8;
+      background-color: #2563eb;
       border: 3px solid #ffffff;
-      box-shadow: 0 2px 10px rgba(29, 78, 216, 0.65);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.65);
       transform: translate(-50%, -50%);
       z-index: 3;
     }
 
-    /* 右上角 N 指北針旋轉指針 */
     .compass-needle {
-      transition: transform 0.12s linear;
+      transition: transform 0.2s ease-out;
       transform-origin: center center;
     }
 
-    /* 美化 Leaflet Popup */
-    .leaflet-popup-content-wrapper {
-      border-radius: 16px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
-      padding: 0;
-      overflow: hidden;
-    }
-    .leaflet-popup-content {
-      margin: 0;
-      min-width: 220px;
-    }
-
-    /* 半徑滑桿樣式 */
-    input[type="range"] {
-      accent-color: var(--brand-primary);
-    }
-
-    /* 折疊卡片箭頭動畫 */
-    details > summary {
-      list-style: none;
-    }
-    details > summary::-webkit-details-marker {
-      display: none;
-    }
     details[open] .chevron-icon {
       transform: rotate(180deg);
     }
   </style>
 </head>
-<body class="h-screen w-full flex flex-col overflow-hidden">
+<body class="h-full flex flex-col bg-brand-surface text-slate-900">
 
-  <!-- 頂部兩行版面 Header -->
-  <header class="w-full bg-brand-primary text-white shadow-md z-30 shrink-0 px-3 sm:px-5 py-2.5">
-    <div class="max-w-7xl mx-auto flex flex-col gap-1.5">
-      <!-- 第一行：單行不換行標題 -->
-      <h1 class="header-title font-extrabold tracking-tight">
-        🚲 德光 YouBike 2.0 即時地圖
-      </h1>
+  <!-- 頂部品牌標題列 -->
+  <header class="bg-brand-primary text-white shadow-md z-30 shrink-0 px-3 py-2 sm:px-4 sm:py-2.5">
+    <div class="w-full flex flex-col gap-1.5">
+      <!-- 第一行：白色圓形徽章放大版 🚲 圖示 ＋ 單行不換行標題 -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white border-2 border-white/90 shadow-md flex items-center justify-center">
+          <span class="inline-flex items-center justify-center text-3xl sm:text-4xl leading-none select-none scale-[1.2] -translate-y-1.5 sm:-translate-y-[7px]" aria-hidden="true">🚲</span>
+        </div>
+        <h1 class="header-title font-extrabold tracking-tight">
+          德光 YouBike 2.0 即時地圖
+        </h1>
+      </div>
 
       <!-- 第二行：精簡作者名片（無興趣與專長）＋右側「手機掃描」按鈕，維持同一行 -->
       <div class="flex items-center justify-between gap-2 min-w-0">
@@ -365,19 +347,24 @@
         </div>
       </div>
 
-      <!-- 預設收合的「📋 學生個人資訊」唯讀卡片（寫死於 HTML 中，不可編輯） -->
+      <!-- 預設收合的「📋 學生個人資訊」唯讀卡片（右下角含淡淡的 🚲 浮水印） -->
       <details class="group bg-brand-surface border border-brand-border rounded-xl overflow-hidden">
         <summary class="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none font-bold text-xs sm:text-sm text-brand-primary hover:bg-slate-200/50 transition">
           <span>📋 學生個人資訊</span>
           <span class="chevron-icon text-slate-500 transition-transform duration-200 text-xs">▼</span>
         </summary>
-        <div class="px-3 pb-3 pt-1 border-t border-brand-border bg-white text-xs text-slate-700 space-y-1.5">
-          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">學校</span><span>德光中學</span></div>
-          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">班級</span><span>高二1班</span></div>
-          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">學號</span><span>01號</span></div>
-          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">姓名</span><span>王小明</span></div>
-          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">興趣</span><span>單車騎乘、攝影</span></div>
-          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">專長</span><span>資料分析、網頁設計</span></div>
+        <div class="relative px-3 pb-3 pt-2 border-t border-brand-border bg-white text-xs text-slate-700 space-y-1.5 overflow-hidden">
+          <!-- 右下角浮水印圖示 -->
+          <span
+            class="pointer-events-none select-none absolute right-2 bottom-1 text-5xl opacity-20 leading-none"
+            aria-hidden="true"
+          >🚲</span>
+          <div class="relative z-10 flex"><span class="w-12 shrink-0 font-bold text-slate-500">學校</span><span>德光中學</span></div>
+          <div class="relative z-10 flex"><span class="w-12 shrink-0 font-bold text-slate-500">班級</span><span>高二1班</span></div>
+          <div class="relative z-10 flex"><span class="w-12 shrink-0 font-bold text-slate-500">學號</span><span>01號</span></div>
+          <div class="relative z-10 flex"><span class="w-12 shrink-0 font-bold text-slate-500">姓名</span><span>王小明</span></div>
+          <div class="relative z-10 flex"><span class="w-12 shrink-0 font-bold text-slate-500">興趣</span><span>單車騎乘、攝影</span></div>
+          <div class="relative z-10 flex"><span class="w-12 shrink-0 font-bold text-slate-500">專長</span><span>資料分析、網頁設計</span></div>
         </div>
       </details>
 
@@ -445,7 +432,7 @@
     </main>
   </div>
 
-  <!-- 動態 QR Code 彈出視窗 -->
+  <!-- 動態 QR Code 彈出視窗（含 YouBike 後輪插圖裝飾） -->
   <div
     id="qrModal"
     class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
@@ -453,7 +440,7 @@
     aria-modal="true"
     aria-labelledby="qrModalTitle"
   >
-    <div class="bg-white rounded-2xl shadow-2xl border border-brand-border w-full max-w-xs p-5 flex flex-col items-center gap-3 relative">
+    <div class="bg-white rounded-2xl shadow-2xl border border-brand-border w-full max-w-xs p-5 flex flex-col items-center gap-2.5 relative">
       <button
         id="closeQrBtn"
         type="button"
@@ -462,6 +449,11 @@
       >
         ✕
       </button>
+
+      <!-- 白底主題圖示裝飾 -->
+      <div class="w-14 h-14 rounded-full bg-white border border-brand-border/70 shadow-sm flex items-center justify-center text-3xl leading-none">
+        <span aria-hidden="true">🚲</span>
+      </div>
 
       <h2 id="qrModalTitle" class="text-base font-extrabold text-brand-primary">
         📱 手機掃描開啟地圖
