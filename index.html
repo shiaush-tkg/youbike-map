@@ -3,852 +3,1297 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>德光中學周邊 YouBike 2.0 即時車位地圖</title>
+  <title>德光 YouBike 2.0 即時地圖</title>
 
-  <!-- Leaflet.js CSS & JS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- QRCode.js -->
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet.js -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- QRCode.js（動態產生目前網址 QR Code） -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              primary: 'var(--brand-primary)',
+              accent: 'var(--brand-accent)',
+              surface: 'var(--brand-surface)',
+              border: 'var(--brand-border)'
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
   <style>
+    /* 4 色主題配色系統：日後只需修改這 4 個色碼即可套用專屬色票 */
     :root {
-      --primary: #0f766e;      /* 主色：深青綠 */
-      --primary-dark: #0d5e58;
-      --accent: #e47bae;       /* 強調色：活力粉 */
-      --mint: #b7dcd0;         /* 輔助色：薄荷綠 */
-      --sky: #b7e0ec;          /* 輔助色：晴空藍 */
-      --sand: #b89373;         /* 輔助色：暖沙棕 */
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --green: #16a34a;
-      --orange: #ea580c;
-      --red: #dc2626;
+      --brand-primary: #1E3A5F; /* 主色：深海軍藍 */
+      --brand-accent: #2563EB;  /* 強調色：亮寶藍 */
+      --brand-surface: #F1F5F9; /* 淺底色：霧灰藍 */
+      --brand-border: #CBD5E1;  /* 邊框色：柔灰藍 */
     }
 
-    * {
-      box-sizing: border-box;
+    html, body {
+      height: 100%;
       margin: 0;
       padding: 0;
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background-color: var(--brand-surface);
+      color: #0f172a;
+      overflow-x: hidden;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* 頂部標題列與精簡作者名片 */
-    .topbar {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-      z-index: 1100;
-    }
-
-    .title-group h1 {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: var(--primary-dark);
-      line-height: 1.3;
-    }
-
-    .author-badge {
-      display: inline-block;
-      margin-top: 4px;
-      background: #e6f4f1;
-      color: var(--primary-dark);
-      border: 1px solid var(--mint);
-      border-radius: 999px;
-      padding: 2px 10px;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-
-    .qr-btn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(228, 123, 174, 0.35);
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-
-    .qr-btn:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
-
-    /* 主版面：側邊欄 + 地圖區 */
-    .layout {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-    }
-
-    .sidebar {
-      width: 300px;
-      flex-shrink: 0;
-      background: var(--card);
-      border-right: 1px solid var(--border);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-    }
-
-    .panel-box {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      background: #fafafa;
-    }
-
-    .panel-box label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
-
-    .radio-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .radio-pill {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      border: 1px solid #cbd5e1;
-      border-radius: 999px;
-      padding: 7px 10px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      background: #fff;
-      cursor: pointer;
-    }
-
-    .radio-pill.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    select, input[type="range"] {
-      width: 100%;
-    }
-
-    select {
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      font-size: 0.9rem;
-      background: #fff;
-    }
-
-    .radius-value {
-      color: var(--primary-dark);
-      font-weight: 800;
-    }
-
-    /* 唯讀學生個人資訊（預設收合） */
-    details.student-card {
-      border: 1px solid var(--mint);
-      border-radius: 12px;
-      background: #f0fdfa;
+    /* 單行標題隨螢幕寬度自動縮放不換行 */
+    .header-title {
+      font-size: clamp(1rem, 3.8vw, 1.45rem);
+      line-height: 1.25;
+      white-space: nowrap;
       overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    details.student-card summary {
-      list-style: none;
-      padding: 10px 12px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--primary-dark);
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    details.student-card summary::-webkit-details-marker {
-      display: none;
-    }
-
-    details.student-card summary::after {
-      content: "▾";
-      font-size: 0.95rem;
-    }
-
-    details.student-card[open] summary::after {
-      content: "▴";
-    }
-
-    .student-info-body {
-      padding: 8px 12px 12px;
-      font-size: 0.85rem;
-      line-height: 1.7;
-      color: var(--text);
-      border-top: 1px dashed var(--mint);
-    }
-
-    /* 地圖右側主區域 */
-    .main-area {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      padding: 12px;
-      gap: 10px;
-    }
-
-    .status-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .stat-pill {
-      background: #ffffff;
-      border: 1px solid var(--mint);
-      color: var(--primary-dark);
-      border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 0.85rem;
-      font-weight: 700;
-    }
-
-    /* 借車 / 還車 雙模式膠囊按鈕 */
-    .mode-switch {
-      display: flex;
-      gap: 8px;
-      flex: 1;
-      max-width: 420px;
-      justify-content: center;
-    }
-
-    .mode-btn {
-      flex: 1;
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      color: var(--text);
-      transition: all 0.15s ease;
-    }
-
-    .mode-btn.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
-    }
-
-    .refresh-btn {
-      background: var(--accent);
-      color: #fff;
+    /* 自訂站點標籤容器（移除 Leaflet 預設底色與邊框） */
+    .yb-marker-wrapper {
+      background: transparent;
       border: none;
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .refresh-btn:hover {
-      opacity: 0.92;
-    }
-
-    .map-wrapper {
-      position: relative;
-      flex: 1;
-      min-height: 440px;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-    }
-
-    #map {
-      width: 100%;
-      height: 100%;
-      min-height: 440px;
-      z-index: 1;
-    }
-
-    /* 回到目前定位按鈕 */
-    .recenter-btn {
-      position: absolute;
-      right: 12px;
-      bottom: 24px;
-      z-index: 1000;
-      background: #ffffff;
-      color: var(--text);
-      border: 1px solid #cbd5e1;
-      border-radius: 999px;
-      padding: 8px 13px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-      cursor: pointer;
-    }
-
-    .recenter-btn:hover {
-      background: #f8fafc;
     }
 
     /* 站點膠囊標籤 */
-    .station-label {
+    .yb-label {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: #fff;
-      border-radius: 999px;
       padding: 3px 8px;
+      border-radius: 9999px;
       font-size: 12px;
-      font-weight: 800;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      font-weight: 700;
+      line-height: 1.2;
       white-space: nowrap;
-      border: 2px solid var(--green);
-      color: var(--text);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
     }
 
-    .station-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
+    .yb-label:hover {
+      transform: translate(-50%, -54%) scale(1.08);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35);
+      z-index: 999;
     }
 
-    .legend {
+    .yb-green  { background-color: #16a34a; } /* 充足 >= 5 */
+    .yb-orange { background-color: #ea580c; } /* 偏少 1~4 */
+    .yb-red    { background-color: #dc2626; } /* 0 */
+
+    /* 中心地標圖示 */
+    .landmark-pin {
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      padding: 2px 4px;
-    }
-
-    .data-source-note {
-      margin-left: auto;
-      font-weight: 600;
-      color: var(--primary-dark);
-    }
-
-    /* QR Code 浮動視窗 */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.5);
-      display: none;
       align-items: center;
       justify-content: center;
-      z-index: 2000;
-      padding: 16px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background-color: var(--brand-primary);
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+      font-size: 16px;
+      transform: translate(-50%, -50%);
     }
 
-    .modal-backdrop.open {
-      display: flex;
+    /* GPS 即時藍點：高對比深藍圓點＋白色外框＋雙層擴散脈衝光環＋扇形方向光錐 */
+    .gps-marker-container {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      pointer-events: none;
     }
 
-    .modal-card {
-      background: #fff;
+    .gps-heading-cone {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(
+        from -35deg at 50% 50%,
+        rgba(37, 99, 235, 0.14) 0deg,
+        rgba(37, 99, 235, 0.72) 35deg,
+        rgba(37, 99, 235, 0.14) 70deg,
+        transparent 72deg
+      );
+      -webkit-mask-image: radial-gradient(circle at center, transparent 8px, black 11px, rgba(0, 0, 0, 0.95) 42%, transparent 70%);
+      mask-image: radial-gradient(circle at center, transparent 8px, black 11px, rgba(0, 0, 0, 0.95) 42%, transparent 70%);
+      transform-origin: center center;
+      transform: rotate(0deg);
+      transition: transform 0.18s ease-out, opacity 0.25s ease;
+      opacity: 1;
+      z-index: 1;
+    }
+
+    .gps-heading-cone.active {
+      opacity: 1;
+    }
+
+    .gps-pulse-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: rgba(37, 99, 235, 0.35);
+      transform: translate(-50%, -50%);
+      animation: gpsPulse 2.2s ease-out infinite;
+      z-index: 2;
+    }
+
+    .gps-pulse-ring.ring-delay {
+      animation-delay: 1.1s;
+    }
+
+    @keyframes gpsPulse {
+      0% {
+        transform: translate(-50%, -50%) scale(0.7);
+        opacity: 0.85;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(2.8);
+        opacity: 0;
+      }
+    }
+
+    .gps-core-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #1d4ed8;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(29, 78, 216, 0.65);
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+
+    /* 右上角 N 指北針旋轉指針 */
+    .compass-needle {
+      transition: transform 0.12s linear;
+      transform-origin: center center;
+    }
+
+    /* 美化 Leaflet Popup */
+    .leaflet-popup-content-wrapper {
       border-radius: 16px;
-      padding: 22px;
-      max-width: 340px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      padding: 0;
+      overflow: hidden;
+    }
+    .leaflet-popup-content {
+      margin: 0;
+      min-width: 220px;
     }
 
-    .modal-card h2 {
-      font-size: 1.05rem;
-      margin-bottom: 10px;
-      color: var(--primary-dark);
+    /* 半徑滑桿樣式 */
+    input[type="range"] {
+      accent-color: var(--brand-primary);
     }
 
-    #qrcodeBox {
-      display: flex;
-      justify-content: center;
-      margin: 12px auto;
-      padding: 10px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      width: fit-content;
+    /* 折疊卡片箭頭動畫 */
+    details > summary {
+      list-style: none;
     }
-
-    .url-text {
-      font-size: 0.75rem;
-      color: var(--muted);
-      word-break: break-all;
-      margin-bottom: 14px;
+    details > summary::-webkit-details-marker {
+      display: none;
     }
-
-    .modal-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }
-
-    .btn-download {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-close {
-      background: #e2e8f0;
-      color: var(--text);
-      border: none;
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* 手機版 RWD */
-    @media (max-width: 768px) {
-      .layout {
-        flex-direction: column;
-      }
-      .sidebar {
-        width: 100%;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-      }
-      .mode-switch {
-        max-width: 100%;
-        width: 100%;
-        order: 3;
-      }
-      .map-wrapper, #map {
-        min-height: 56vh;
-      }
-      .data-source-note {
-        margin-left: 0;
-        width: 100%;
-      }
+    details[open] .chevron-icon {
+      transform: rotate(180deg);
     }
   </style>
 </head>
-<body>
-  <!-- 頂部標題與精簡作者名片 -->
-  <header class="topbar">
-    <div class="title-group">
-      <h1>🚲 德光中學周邊 YouBike 2.0 即時車位地圖</h1>
-      <div class="author-badge">德光中學｜高二1班｜112001｜王小明</div>
+<body class="h-screen w-full flex flex-col overflow-hidden">
+
+  <!-- 頂部兩行版面 Header -->
+  <header class="w-full bg-brand-primary text-white shadow-md z-30 shrink-0 px-3 sm:px-5 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-col gap-1.5">
+      <!-- 第一行：單行不換行標題 -->
+      <h1 class="header-title font-extrabold tracking-tight">
+        🚲 德光 YouBike 2.0 即時地圖
+      </h1>
+
+      <!-- 第二行：精簡作者名片（無興趣與專長）＋右側「手機掃描」按鈕，維持同一行 -->
+      <div class="flex items-center justify-between gap-2 min-w-0">
+        <div
+          id="authorMiniCard"
+          class="text-[11px] sm:text-xs font-medium text-white/95 bg-white/10 border border-white/20 rounded-full px-3 py-1 truncate min-w-0"
+        >
+          德光中學｜高二1班｜01號｜王小明
+        </div>
+
+        <button
+          id="openQrBtn"
+          type="button"
+          class="shrink-0 inline-flex items-center gap-1 bg-white text-brand-primary hover:bg-brand-surface text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full shadow-sm active:scale-95 transition cursor-pointer"
+        >
+          <span>📱</span>
+          <span>手機掃描</span>
+        </button>
+      </div>
     </div>
-    <button id="openQrBtn" class="qr-btn" type="button">📱 手機掃描</button>
   </header>
 
-  <div class="layout">
-    <!-- 左側側邊欄 -->
-    <aside class="sidebar">
-      <div class="panel-box">
-        <label>定位方式</label>
-        <div class="radio-row">
-          <button id="locLandmarkBtn" class="radio-pill active" type="button">📍 指定地標</button>
-          <button id="locGpsBtn" class="radio-pill" type="button">📡 手機 GPS</button>
-        </div>
-      </div>
+  <!-- 主內容區：桌面版左側邊欄＋右側地圖；手機版上方控制區＋下方地圖 -->
+  <div class="flex-1 flex flex-col md:flex-row min-h-0 w-full relative overflow-hidden">
 
-      <div class="panel-box" id="landmarkBox">
-        <label for="landmarkSelect">選擇預設地標</label>
-        <select id="landmarkSelect">
-          <option value="22.9797,120.2220">臺南市私立德光高級中學</option>
-          <option value="22.9971,120.2126">臺南火車站</option>
-          <option value="22.9249,120.2857">高鐵台南站</option>
+    <!-- 精簡側邊欄（手機版為上方控制區） -->
+    <aside class="w-full md:w-[320px] lg:w-[350px] bg-white border-b md:border-b-0 md:border-r border-brand-border z-20 shrink-0 p-3 sm:p-4 flex flex-col gap-3 overflow-y-auto max-h-[44vh] md:max-h-none">
+
+      <!-- 單一列並排顯示「📍 位置」標籤與下拉選單 -->
+      <div class="flex items-center gap-2">
+        <label for="landmarkSelect" class="shrink-0 text-sm font-bold text-brand-primary whitespace-nowrap">
+          📍 位置
+        </label>
+        <select
+          id="landmarkSelect"
+          class="flex-1 min-w-0 bg-brand-surface border border-brand-border text-slate-900 text-sm font-medium rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-accent"
+        >
+          <option value="gps">📡 目前位置（手機 GPS）</option>
+          <option value="deguang" selected>🏫 臺南市私立德光高級中學</option>
+          <option value="train">🚆 臺南火車站</option>
+          <option value="hsr">🚄 高鐵台南站</option>
         </select>
       </div>
 
-      <div class="panel-box">
-        <label for="radiusRange">
-          搜尋半徑：<span id="radiusValue" class="radius-value">500m</span>
-        </label>
-        <input id="radiusRange" type="range" min="200" max="1500" step="100" value="500" />
+      <!-- GPS 狀態訊息提示框（非 alert） -->
+      <div
+        id="gpsStatusBox"
+        class="hidden text-xs rounded-xl px-3 py-2 border font-medium"
+      ></div>
+
+      <!-- 半徑滑桿 -->
+      <div class="bg-brand-surface border border-brand-border rounded-xl px-3 py-2.5">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+          <span>搜尋半徑</span>
+          <span class="text-brand-primary tabular-nums">
+            <span id="radiusValue">500</span> m
+          </span>
+        </div>
+        <input
+          id="radiusSlider"
+          type="range"
+          min="200"
+          max="2000"
+          step="50"
+          value="500"
+          class="w-full cursor-pointer"
+        />
+        <div class="flex justify-between text-[10px] text-slate-500 mt-0.5 tabular-nums">
+          <span>200m</span>
+          <span>1000m</span>
+          <span>2000m</span>
+        </div>
       </div>
 
-      <!-- 預設收合的唯讀學生個人資訊 -->
-      <details class="student-card">
-        <summary>📋 學生個人資訊</summary>
-        <div class="student-info-body">
-          <div><strong>學校：</strong>德光中學</div>
-          <div><strong>班級：</strong>高二1班</div>
-          <div><strong>學號：</strong>112001</div>
-          <div><strong>姓名：</strong>王小明</div>
-          <div><strong>興趣：</strong>單車騎乘、攝影</div>
-          <div><strong>專長：</strong>資料分析、網頁設計</div>
+      <!-- 操作列：站點數、膠囊狀雙模式按鈕、立即重新整理 -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-1.5 bg-brand-surface border border-brand-border rounded-full px-3 py-1.5 text-xs font-semibold text-slate-700">
+            <span>半徑內站點：</span>
+            <span id="stationCount" class="text-sm font-extrabold text-brand-primary tabular-nums">0</span>
+            <span>站</span>
+          </div>
+
+          <button
+            id="refreshBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1 bg-white hover:bg-brand-surface active:scale-95 text-slate-800 border border-brand-border rounded-full px-3 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer"
+          >
+            <span id="refreshIcon">🔄</span>
+            <span>立即重新整理車況</span>
+          </button>
+        </div>
+
+        <!-- 膠囊狀雙模式按鈕 -->
+        <div class="grid grid-cols-2 p-1 bg-brand-surface border border-brand-border rounded-full" role="group" aria-label="借還車模式切換">
+          <button
+            id="modeRentBtn"
+            type="button"
+            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm"
+          >
+            <span>🚲</span>
+            <span>借車</span>
+          </button>
+          <button
+            id="modeReturnBtn"
+            type="button"
+            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-brand-border"
+          >
+            <span>🅿️</span>
+            <span>還車</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 預設收合的「📋 學生個人資訊」唯讀卡片（寫死於 HTML 中，不可編輯） -->
+      <details class="group bg-brand-surface border border-brand-border rounded-xl overflow-hidden">
+        <summary class="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none font-bold text-xs sm:text-sm text-brand-primary hover:bg-slate-200/50 transition">
+          <span>📋 學生個人資訊</span>
+          <span class="chevron-icon text-slate-500 transition-transform duration-200 text-xs">▼</span>
+        </summary>
+        <div class="px-3 pb-3 pt-1 border-t border-brand-border bg-white text-xs text-slate-700 space-y-1.5">
+          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">學校</span><span>德光中學</span></div>
+          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">班級</span><span>高二1班</span></div>
+          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">學號</span><span>01號</span></div>
+          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">姓名</span><span>王小明</span></div>
+          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">興趣</span><span>單車騎乘、攝影</span></div>
+          <div class="flex"><span class="w-12 shrink-0 font-bold text-slate-500">專長</span><span>資料分析、網頁設計</span></div>
         </div>
       </details>
+
     </aside>
 
-    <!-- 地圖主區域 -->
-    <main class="main-area">
-      <div class="status-bar">
-        <div id="stationCount" class="stat-pill">半徑 500m 內站點數：--</div>
+    <!-- 地圖主容器 -->
+    <main class="relative flex-1 w-full min-h-[260px] overflow-hidden">
+      <div id="map" class="w-full h-full z-10"></div>
 
-        <div class="mode-switch">
-          <button id="modeRentBtn" class="mode-btn active" type="button">🚲 借車（看車輛）</button>
-          <button id="modeReturnBtn" class="mode-btn" type="button">🅿️ 還車（看空位）</button>
-        </div>
+      <!-- 右上角（圖層切換器下方）：可點擊的 N 指北針按鈕 -->
+      <button
+        id="compassBtn"
+        type="button"
+        title="指北羅盤（手機端可點擊啟用方向感測）"
+        class="absolute top-[68px] right-[10px] z-[800] w-11 h-11 rounded-full bg-white/95 backdrop-blur-sm border border-brand-border shadow-lg flex flex-col items-center justify-center hover:bg-slate-50 active:scale-95 transition cursor-pointer"
+      >
+        <span class="text-[9px] font-extrabold text-red-600 leading-none -mb-0.5">N</span>
+        <svg id="compassNeedle" class="compass-needle w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <!-- 北指針（紅色） -->
+          <polygon points="12,2 16,12 8,12" fill="#dc2626" />
+          <!-- 南指針（灰色） -->
+          <polygon points="12,22 16,12 8,12" fill="#94a3b8" />
+          <!-- 中心樞紐 -->
+          <circle cx="12" cy="12" r="1.8" fill="#ffffff" stroke="#334155" stroke-width="1.2" />
+        </svg>
+      </button>
 
-        <button id="refreshBtn" class="refresh-btn" type="button">🔄 立即重新整理車況</button>
-      </div>
+      <!-- 指北羅盤方位提示框（非 alert） -->
+      <div
+        id="compassToast"
+        class="hidden absolute top-[120px] right-[10px] z-[800] max-w-[210px] bg-slate-900/90 text-white text-[11px] font-medium px-3 py-1.5 rounded-xl shadow-lg pointer-events-none leading-snug"
+      ></div>
 
-      <div class="map-wrapper">
-        <div id="map"></div>
-        <button id="recenterBtn" class="recenter-btn" type="button" title="回到目前定位">
-          🎯 回到目前定位
+      <!-- 右下角：回到目前定位按鈕 ＋ 資料來源狀態與最後更新時間 -->
+      <div class="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-[500] flex flex-col items-end gap-2">
+        <button
+          id="recenterGpsBtn"
+          type="button"
+          class="hidden items-center gap-1.5 bg-white/95 backdrop-blur-sm border border-brand-border rounded-full shadow-lg px-3 py-1.5 text-[11px] sm:text-xs font-bold text-brand-primary hover:bg-brand-surface active:scale-95 transition cursor-pointer"
+        >
+          <span>🎯</span>
+          <span>回到目前定位</span>
         </button>
+
+        <div
+          id="statusBadge"
+          class="bg-white/95 backdrop-blur-sm border border-brand-border rounded-2xl shadow-lg px-3 py-2 flex flex-col gap-0.5 max-w-[220px]"
+        >
+          <div class="flex items-center gap-2">
+            <span id="sourceDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+            <span id="sourceText" class="text-[11px] sm:text-xs font-bold text-slate-800">載入資料中...</span>
+          </div>
+          <div class="text-[10px] sm:text-[11px] text-slate-500 tabular-nums">
+            最後更新：<span id="lastUpdated">--:--:--</span>
+          </div>
+        </div>
       </div>
 
-      <div class="legend">
-        <span>🟢 充足（≥ 5）</span>
-        <span>🟠 偏少（1～4）</span>
-        <span>🔴 無車／無位（0）</span>
-        <span id="dataSourceNote" class="data-source-note">資料載入中...</span>
+      <!-- 左下角：車位數量圖例 -->
+      <div class="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-[500] bg-white/95 backdrop-blur-sm border border-brand-border rounded-2xl shadow-lg px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs font-semibold text-slate-700">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-green-600"></span>≥5</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-600"></span>1–4</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>0</span>
       </div>
     </main>
   </div>
 
-  <!-- QR Code 彈出視窗 -->
-  <div id="qrModal" class="modal-backdrop">
-    <div class="modal-card">
-      <h2>📱 手機掃描體驗即時地圖</h2>
-      <div id="qrcodeBox"></div>
-      <div id="currentUrlText" class="url-text"></div>
-      <div class="modal-actions">
-        <button id="downloadQrBtn" class="btn-download" type="button">⬇️ 下載 QR Code 圖檔</button>
-        <button id="closeQrBtn" class="btn-close" type="button">關閉</button>
-      </div>
+  <!-- 動態 QR Code 彈出視窗 -->
+  <div
+    id="qrModal"
+    class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="qrModalTitle"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl border border-brand-border w-full max-w-xs p-5 flex flex-col items-center gap-3 relative">
+      <button
+        id="closeQrBtn"
+        type="button"
+        aria-label="關閉視窗"
+        class="absolute top-3 right-3 w-8 h-8 rounded-full bg-brand-surface hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer"
+      >
+        ✕
+      </button>
+
+      <h2 id="qrModalTitle" class="text-base font-extrabold text-brand-primary">
+        📱 手機掃描開啟地圖
+      </h2>
+
+      <div id="qrcodeBox" class="p-3 bg-white border border-brand-border rounded-xl shadow-inner flex items-center justify-center min-h-[204px] min-w-[204px]"></div>
+
+      <p id="qrUrlText" class="text-[11px] text-slate-500 break-all text-center max-w-full px-1"></p>
+
+      <button
+        id="downloadQrBtn"
+        type="button"
+        class="w-full inline-flex items-center justify-center gap-1.5 bg-brand-primary hover:opacity-95 text-white font-bold text-sm py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition cursor-pointer"
+      >
+        <span>⬇️</span>
+        <span>下載 QR Code PNG 圖檔</span>
+      </button>
     </div>
   </div>
 
   <script>
-    // ====== 1. 基本參數與狀態 ======
-    const DEFAULT_CENTER = { lat: 22.9797, lng: 120.2220, name: "臺南市私立德光高級中學" };
-    const YOUBIKE_API_URL = "https://apis.youbike.com.tw/json/station-yb2.json";
+    // 官方 YouBike 2.0 即時 API
+    const YOUBIKE_API_URL = 'https://apis.youbike.com.tw/json/station-yb2.json';
 
-    // CORS 備援示範資料（德光中學周邊）
+    // 預設地標座標（含 GPS 動態位置）
+    const LANDMARKS = {
+      gps: {
+        name: '目前位置（手機 GPS）',
+        lat: 22.9797,
+        lng: 120.2219,
+        icon: '📡'
+      },
+      deguang: {
+        name: '臺南市私立德光高級中學',
+        lat: 22.9797,
+        lng: 120.2219,
+        icon: '🏫'
+      },
+      train: {
+        name: '臺南火車站',
+        lat: 22.9968,
+        lng: 120.2129,
+        icon: '🚆'
+      },
+      hsr: {
+        name: '高鐵台南站',
+        lat: 22.9249,
+        lng: 120.2857,
+        icon: '🚄'
+      }
+    };
+
+    // CORS 或離線時的備援示範資料（包含德光中學周邊 8 站與火車站、高鐵站周邊站點）
     const FALLBACK_STATIONS = [
-      { sna: "YouBike2.0_德光中學(崇德路)", lat: 22.9796, lng: 120.2215, sbi: 8, tot: 25, bemp: 17 },
-      { sna: "YouBike2.0_崇明國小", lat: 22.9778, lng: 120.2238, sbi: 3, tot: 19, bemp: 16 },
-      { sna: "YouBike2.0_忠孝國中", lat: 22.9818, lng: 120.2210, sbi: 6, tot: 25, bemp: 19 },
-      { sna: "YouBike2.0_臺南監理站", lat: 22.9812, lng: 120.2180, sbi: 3, tot: 20, bemp: 17 },
-      { sna: "YouBike2.0_三角公園", lat: 22.9835, lng: 120.2175, sbi: 0, tot: 20, bemp: 20 },
-      { sna: "YouBike2.0_巴克禮公園", lat: 22.9756, lng: 120.2219, sbi: 14, tot: 27, bemp: 13 },
-      { sna: "YouBike2.0_崇學路崇德路口", lat: 22.9789, lng: 120.2202, sbi: 4, tot: 22, bemp: 18 },
-      { sna: "YouBike2.0_東門路二段", lat: 22.9840, lng: 120.2248, sbi: 5, tot: 28, bemp: 23 }
+      // 德光中學周邊 8 站
+      { station_no: '501301001', name_tw: '德光中學(德光街)', lat: 22.9793, lng: 120.2214, parking_spaces: 20, available_spaces: 11, empty_spaces: 9, district_tw: '東區' },
+      { station_no: '501301002', name_tw: '德光公園', lat: 22.9781, lng: 120.2233, parking_spaces: 16, available_spaces: 3, empty_spaces: 13, district_tw: '東區' },
+      { station_no: '501301003', name_tw: '崇學國小(崇學路)', lat: 22.9818, lng: 120.2216, parking_spaces: 24, available_spaces: 16, empty_spaces: 8, district_tw: '東區' },
+      { station_no: '501301004', name_tw: '台南文化中心(中華東路)', lat: 22.9756, lng: 120.2206, parking_spaces: 30, available_spaces: 0, empty_spaces: 30, district_tw: '東區' },
+      { station_no: '501301005', name_tw: '巴克禮紀念公園', lat: 22.9742, lng: 120.2228, parking_spaces: 22, available_spaces: 18, empty_spaces: 4, district_tw: '東區' },
+      { station_no: '501301006', name_tw: '崇明國中', lat: 22.9785, lng: 120.2194, parking_spaces: 18, available_spaces: 7, empty_spaces: 11, district_tw: '東區' },
+      { station_no: '501301007', name_tw: '忠孝國中(崇善路)', lat: 22.9769, lng: 120.2255, parking_spaces: 20, available_spaces: 2, empty_spaces: 18, district_tw: '東區' },
+      { station_no: '501301008', name_tw: '龍山社區活動中心', lat: 22.9834, lng: 120.2202, parking_spaces: 15, available_spaces: 15, empty_spaces: 0, district_tw: '東區' },
+      // 臺南火車站周邊
+      { station_no: '501302001', name_tw: '臺南火車站(前站)', lat: 22.9972, lng: 120.2123, parking_spaces: 45, available_spaces: 12, empty_spaces: 33, district_tw: '東區' },
+      { station_no: '501302002', name_tw: '臺南火車站(後站)', lat: 22.9965, lng: 120.2141, parking_spaces: 36, available_spaces: 28, empty_spaces: 8, district_tw: '東區' },
+      { station_no: '501302003', name_tw: '台南公園(北門路)', lat: 23.0001, lng: 120.2116, parking_spaces: 24, available_spaces: 4, empty_spaces: 20, district_tw: '北區' },
+      { station_no: '501302004', name_tw: '成功大學(光復校區)', lat: 22.9961, lng: 120.2169, parking_spaces: 40, available_spaces: 0, empty_spaces: 40, district_tw: '東區' },
+      // 高鐵台南站周邊
+      { station_no: '501303001', name_tw: '高鐵台南站(2號出口)', lat: 22.9244, lng: 120.2852, parking_spaces: 50, available_spaces: 31, empty_spaces: 19, district_tw: '歸仁區' },
+      { station_no: '501303002', name_tw: '臺鐵沙崙站', lat: 22.9255, lng: 120.2869, parking_spaces: 26, available_spaces: 2, empty_spaces: 24, district_tw: '歸仁區' },
+      { station_no: '501303003', name_tw: 'MITSUI OUTLET PARK 台南', lat: 22.9241, lng: 120.2886, parking_spaces: 32, available_spaces: 0, empty_spaces: 32, district_tw: '歸仁區' }
     ];
 
-    let allStations = [];
-    let currentLat = DEFAULT_CENTER.lat;
-    let currentLng = DEFAULT_CENTER.lng;
-    let currentRadius = 500;
-    let currentMode = "rent"; // "rent" = 借車（看車輛）, "return" = 還車（看空位）
-    let locMode = "landmark"; // "landmark" or "gps"
-    let watchId = null;
-    let autoFollow = true;
-    let hasFirstGpsFix = false;
+    // 應用程式狀態
+    const state = {
+      currentLandmarkKey: 'deguang',
+      radius: 500,
+      mode: 'rent', // 'rent' | 'return'
+      stations: [],
+      isLiveApi: false,
+      lastUpdated: null,
+      // GPS 追蹤與指北羅盤狀態
+      watchId: null,
+      hasGpsFix: false,
+      isSimulatedGps: false,
+      followUser: true,
+      heading: null,
+      orientationEnabled: false,
+      orientationListenerAttached: false
+    };
 
-    // ====== 2. 初始化地圖 ======
-    const map = L.map("map").setView([currentLat, currentLng], 16);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
+    // Leaflet 圖層參照
+    let map;
+    let radiusCircle;
+    let landmarkMarker;
+    let stationLayerGroup;
 
-    let centerMarker = L.marker([currentLat, currentLng]).addTo(map);
-    let radiusCircle = L.circle([currentLat, currentLng], {
-      radius: currentRadius,
-      color: "#0ea5e9",
-      fillColor: "#38bdf8",
-      fillOpacity: 0.14,
-      weight: 2
-    }).addTo(map);
-    let stationsLayer = L.layerGroup().addTo(map);
+    // DOM 元素參照
+    const landmarkSelect = document.getElementById('landmarkSelect');
+    const radiusSlider = document.getElementById('radiusSlider');
+    const radiusValue = document.getElementById('radiusValue');
+    const stationCount = document.getElementById('stationCount');
+    const modeRentBtn = document.getElementById('modeRentBtn');
+    const modeReturnBtn = document.getElementById('modeReturnBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const refreshIcon = document.getElementById('refreshIcon');
+    const sourceDot = document.getElementById('sourceDot');
+    const sourceText = document.getElementById('sourceText');
+    const lastUpdatedEl = document.getElementById('lastUpdated');
+    const gpsStatusBox = document.getElementById('gpsStatusBox');
+    const recenterGpsBtn = document.getElementById('recenterGpsBtn');
+    const compassBtn = document.getElementById('compassBtn');
+    const compassNeedle = document.getElementById('compassNeedle');
+    const compassToast = document.getElementById('compassToast');
+    let compassToastTimer = null;
 
-    // 強制重新計算手機 RWD 寬高並將地圖視角置中
-    function centerMap(lat, lng, zoom = 16) {
+    // QR Code DOM 元素
+    const openQrBtn = document.getElementById('openQrBtn');
+    const closeQrBtn = document.getElementById('closeQrBtn');
+    const qrModal = document.getElementById('qrModal');
+    const qrcodeBox = document.getElementById('qrcodeBox');
+    const qrUrlText = document.getElementById('qrUrlText');
+    const downloadQrBtn = document.getElementById('downloadQrBtn');
+
+    /**
+     * 顯示 GPS 提示訊息（取代 alert）
+     */
+    function showGpsMessage(msg, type = 'info') {
+      gpsStatusBox.classList.remove(
+        'hidden',
+        'bg-blue-50', 'border-blue-200', 'text-blue-800',
+        'bg-emerald-50', 'border-emerald-200', 'text-emerald-800',
+        'bg-amber-50', 'border-amber-200', 'text-amber-800'
+      );
+      if (type === 'success') {
+        gpsStatusBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+      } else if (type === 'warn') {
+        gpsStatusBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+      } else {
+        gpsStatusBox.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+      }
+      gpsStatusBox.textContent = msg;
+    }
+
+    function hideGpsMessage() {
+      gpsStatusBox.classList.add('hidden');
+    }
+
+    /**
+     * 判斷是否為手機／行動裝置
+     */
+    function isMobileDevice() {
+      const ua = navigator.userAgent || '';
+      const mobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const smallTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 900;
+      return mobileUa || smallTouch;
+    }
+
+    /**
+     * 顯示短暫的指北羅盤提示訊息
+     */
+    function showCompassToast(text) {
+      compassToast.textContent = text;
+      compassToast.classList.remove('hidden');
+      if (compassToastTimer) clearTimeout(compassToastTimer);
+      compassToastTimer = setTimeout(() => {
+        compassToast.classList.add('hidden');
+      }, 2800);
+    }
+
+    /**
+     * 停止 GPS 持續追蹤（切回指定地標時省電）
+     */
+    function stopGpsTracking() {
+      if (state.watchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(state.watchId);
+        state.watchId = null;
+      }
+      state.followUser = false;
+      updateRecenterButtonVisibility();
+    }
+
+    /**
+     * 控制右下角「🎯 回到目前定位」按鈕顯示
+     */
+    function updateRecenterButtonVisibility() {
+      const shouldShow = state.currentLandmarkKey === 'gps' && state.hasGpsFix && !state.followUser;
+      if (shouldShow) {
+        recenterGpsBtn.classList.remove('hidden');
+        recenterGpsBtn.classList.add('inline-flex');
+      } else {
+        recenterGpsBtn.classList.add('hidden');
+        recenterGpsBtn.classList.remove('inline-flex');
+      }
+    }
+
+    /**
+     * 更新藍點方向光錐與右上角指北針角度（地圖底圖維持正北朝上不旋轉）
+     */
+    function updateHeadingVisuals() {
+      const coneEl = document.querySelector('.gps-heading-cone');
+      if (typeof state.heading === 'number' && !Number.isNaN(state.heading)) {
+        compassNeedle.style.transform = `rotate(${-state.heading}deg)`;
+        if (coneEl) {
+          coneEl.style.transform = `rotate(${state.heading}deg)`;
+          coneEl.classList.add('active');
+        }
+      } else {
+        compassNeedle.style.transform = 'rotate(0deg)';
+        if (coneEl) {
+          coneEl.style.transform = 'rotate(0deg)';
+          coneEl.classList.add('active');
+        }
+      }
+    }
+
+    /**
+     * 處理裝置方向感測事件（Android 與 iOS Safari）
+     */
+    function handleDeviceOrientation(event) {
+      let heading = null;
+
+      if (typeof event.webkitCompassHeading === 'number') {
+        heading = event.webkitCompassHeading;
+      } else if (typeof event.alpha === 'number') {
+        heading = (360 - event.alpha) % 360;
+      }
+
+      if (heading !== null && Number.isFinite(heading)) {
+        state.heading = Math.round(heading);
+        state.orientationEnabled = true;
+        updateHeadingVisuals();
+      }
+    }
+
+    /**
+     * 綁定裝置方向感測
+     */
+    function attachOrientationListeners() {
+      if (state.orientationListenerAttached) return;
+      if ('ondeviceorientationabsolute' in window) {
+        window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+      } else if ('DeviceOrientationEvent' in window) {
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+      }
+      state.orientationListenerAttached = true;
+    }
+
+    /**
+     * 點擊右上角 N 指北針：iOS 觸發權限請求；其他裝置顯示目前方位提示
+     */
+    async function handleCompassClick() {
+      if (
+        typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function' &&
+        !state.orientationEnabled
+      ) {
+        try {
+          const response = await DeviceOrientationEvent.requestPermission();
+          if (response === 'granted') {
+            attachOrientationListeners();
+            showCompassToast('🧭 已啟用方向感測！轉動手機可查看藍色方向光錐。');
+          } else {
+            showCompassToast('未授權方向感測，維持靜態正北指北針。');
+          }
+        } catch (err) {
+          console.warn('請求方向感測權限失敗：', err);
+          showCompassToast('目前環境不支援方向感測，維持正北朝上。');
+        }
+        return;
+      }
+
+      if (isMobileDevice() && !state.orientationListenerAttached) {
+        attachOrientationListeners();
+      }
+
+      // 若目前在 GPS 模式且環境無實體方向感測器（例如電腦預覽），點擊指北針可模擬旋轉方向光錐方便測試
+      if (state.currentLandmarkKey === 'gps' && !state.orientationEnabled) {
+        state.heading = ((typeof state.heading === 'number' ? state.heading : 0) + 45) % 360;
+        updateHeadingVisuals();
+        showCompassToast(`🧭 模擬方位角 ${state.heading}°（點擊可測試光錐旋轉，手機 HTTPS 環境將自動感測）`);
+        return;
+      }
+
+      if (typeof state.heading === 'number') {
+        showCompassToast(`🧭 地圖維持正北朝上｜目前面朝方位角 ${state.heading}°`);
+      } else {
+        showCompassToast('🧭 地圖維持正北朝上（電腦或未授權感測器）');
+      }
+    }
+
+    /**
+     * 啟用模擬 GPS 預覽（當使用者手動切換 GPS 但受限於預覽沙盒或無定位權限時）
+     */
+    function activateSimulatedGpsPreview(reasonMsg) {
+      state.currentLandmarkKey = 'gps';
+      landmarkSelect.value = 'gps';
+      state.isSimulatedGps = true;
+      state.hasGpsFix = true;
+      state.followUser = true;
+      LANDMARKS.gps.lat = LANDMARKS.deguang.lat;
+      LANDMARKS.gps.lng = LANDMARKS.deguang.lng;
+
+      updateLandmarkOverlay(false);
+      renderStations();
+      updateHeadingVisuals();
+      updateRecenterButtonVisibility();
+      showGpsMessage(reasonMsg, 'warn');
+
       setTimeout(() => {
-        map.invalidateSize();
-        map.setView([lat, lng], zoom);
+        if (map) {
+          map.invalidateSize();
+          map.setView([LANDMARKS.gps.lat, LANDMARKS.gps.lng], 16);
+        }
       }, 150);
     }
 
-    // 使用者手動拖曳地圖時暫停自動跟隨，避免搶畫面
-    map.on("dragstart", () => {
-      autoFollow = false;
-    });
+    /**
+     * 啟用手機 GPS 持續追蹤（watchPosition，移動時不重複發送 API 請求）
+     */
+    function startGpsTracking(isAutoInit = false) {
+      if (!navigator.geolocation) {
+        if (isAutoInit) {
+          fallbackToDefaultLandmark();
+        } else {
+          activateSimulatedGpsPreview('此環境不支援 GPS，已啟用模擬 GPS 預覽（點右上角 N 指北針可測試光錐旋轉）。');
+        }
+        return;
+      }
 
-    // Haversine 距離計算（公尺）
-    function calcDistance(lat1, lng1, lat2, lng2) {
+      stopGpsTracking();
+      state.currentLandmarkKey = 'gps';
+      state.isSimulatedGps = false;
+      landmarkSelect.value = 'gps';
+      state.followUser = true;
+      let isFirstFix = true;
+
+      // 切換至 GPS 時先顯示藍點與方向光錐，避免等待期間畫面空白
+      updateLandmarkOverlay(false);
+      updateHeadingVisuals();
+      showGpsMessage('📡 正在追蹤您的 GPS 即時位置...', 'info');
+
+      state.watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          LANDMARKS.gps.lat = latitude;
+          LANDMARKS.gps.lng = longitude;
+          state.hasGpsFix = true;
+          state.isSimulatedGps = false;
+
+          // 若已有藍點標記則平滑移動位置，不重建 DOM（保留脈衝與光錐動畫）
+          if (landmarkMarker && radiusCircle) {
+            landmarkMarker.setLatLng([latitude, longitude]);
+            radiusCircle.setLatLng([latitude, longitude]);
+          } else {
+            updateLandmarkOverlay(false);
+          }
+          renderStations();
+          updateHeadingVisuals();
+
+          if (isFirstFix) {
+            isFirstFix = false;
+            showGpsMessage('已開啟 GPS 即時追蹤（拖曳地圖可暫停跟隨）。', 'success');
+            setTimeout(() => {
+              if (map) {
+                map.invalidateSize();
+                map.setView([latitude, longitude], 16);
+              }
+            }, 150);
+          } else if (state.followUser && map) {
+            map.panTo([latitude, longitude], { animate: true, duration: 0.4 });
+          }
+
+          updateRecenterButtonVisibility();
+        },
+        (error) => {
+          console.warn('GPS 追蹤失敗：', error);
+          stopGpsTracking();
+          if (isAutoInit) {
+            showGpsMessage('未取得 GPS 授權或訊號，已退回德光中學預設地標。', 'warn');
+            fallbackToDefaultLandmark();
+          } else {
+            activateSimulatedGpsPreview('預覽環境無法取得實體 GPS，已改以模擬 GPS 顯示藍點與方向光錐（點右上角 N 指北針可測試旋轉）。');
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 8000,
+          maximumAge: 5000
+        }
+      );
+    }
+
+    function fallbackToDefaultLandmark() {
+      state.currentLandmarkKey = 'deguang';
+      landmarkSelect.value = 'deguang';
+      updateLandmarkOverlay(true);
+      renderStations();
+      updateRecenterButtonVisibility();
+    }
+
+    /**
+     * 計算兩組經緯度之間的距離（公尺，Haversine 公式）
+     */
+    function calcDistanceMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000;
       const toRad = (deg) => (deg * Math.PI) / 180;
       const dLat = toRad(lat2 - lat1);
       const dLng = toRad(lng2 - lng1);
       const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c);
     }
 
-    // 依數量決定顏色
-    function getStatusColor(count) {
-      if (count >= 5) return "#16a34a"; // 綠
-      if (count >= 1) return "#ea580c"; // 橘
-      return "#dc2626";                 // 紅
+    /**
+     * 格式化目前時間為 HH:MM:SS
+     */
+    function formatTime(date) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     }
 
-    // ====== 3. 抓取官方 API 與備援機制 ======
-    async function fetchStations() {
-      const noteEl = document.getElementById("dataSourceNote");
-      try {
-        const res = await fetch(YOUBIKE_API_URL);
-        if (!res.ok) throw new Error("API 回應異常");
-        const data = await res.json();
-        allStations = data.map((s) => ({
-          sna: s.name_tw || s.sna || "未命名站點",
-          lat: parseFloat(s.lat),
-          lng: parseFloat(s.lng),
-          sbi: parseInt(s.available_spaces ?? s.sbi ?? 0, 10),
-          tot: parseInt(s.parking_spaces ?? s.tot ?? 0, 10),
-          bemp: parseInt(s.empty_spaces ?? s.bemp ?? 0, 10)
-        }));
-        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
-        noteEl.textContent = `🟢 即時 API｜最後更新：${now}`;
-      } catch (err) {
-        allStations = FALLBACK_STATIONS;
-        const now = new Date().toLocaleTimeString("zh-TW", { hour12: false });
-        noteEl.textContent = `🟡 備援示範資料｜最後更新：${now}`;
-      }
-      renderStations();
+    /**
+     * 依數量回傳對應顏色樣式 class
+     */
+    function getColorClass(count) {
+      if (count >= 5) return 'yb-green';
+      if (count >= 1) return 'yb-orange';
+      return 'yb-red';
     }
 
-    // ====== 4. 繪製中心點、半徑與站點 ======
-    function renderStations() {
-      centerMarker.setLatLng([currentLat, currentLng]);
-      radiusCircle.setLatLng([currentLat, currentLng]).setRadius(currentRadius);
-      stationsLayer.clearLayers();
+    /**
+     * 初始化 Leaflet 地圖（預設使用免 API Key 的臺灣通用電子地圖 NLSC）
+     */
+    function initMap() {
+      const defaultLandmark = LANDMARKS[state.currentLandmarkKey];
 
-      const nearby = allStations
-        .map((st) => {
-          if (isNaN(st.lat) || isNaN(st.lng)) return null;
-          const dist = Math.round(calcDistance(currentLat, currentLng, st.lat, st.lng));
-          return { ...st, dist };
-        })
-        .filter((st) => st && st.dist <= currentRadius);
+      // 預設：臺灣通用電子地圖（免 API Key，臺灣道路與地標最清晰）
+      const nlscTaiwan = L.tileLayer(
+        'https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}',
+        {
+          attribution: '&copy; 內政部國土測繪中心',
+          maxZoom: 19,
+          crossOrigin: true,
+          referrerPolicy: false
+        }
+      );
 
-      document.getElementById("stationCount").textContent =
-        `半徑 ${currentRadius}m 內站點數：${nearby.length}`;
+      // 備選圖層 1：Esri 世界街道圖（免 API Key）
+      const esriStreet = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 19,
+          referrerPolicy: false
+        }
+      );
 
-      nearby.forEach((st) => {
-        const displayNum = currentMode === "rent" ? st.sbi : st.bemp;
-        const color = getStatusColor(displayNum);
-        const iconText = currentMode === "rent" ? "🚲" : "🅿️";
+      // 備選圖層 2：OpenStreetMap HOT（免 API Key）
+      const osmHot = L.tileLayer(
+        'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+        {
+          attribution: '&copy; OpenStreetMap contributors, HOT',
+          maxZoom: 19,
+          subdomains: ['a', 'b', 'c'],
+          referrerPolicy: false
+        }
+      );
 
-        const markerIcon = L.divIcon({
-          className: "",
+      map = L.map('map', {
+        center: [defaultLandmark.lat, defaultLandmark.lng],
+        zoom: 16,
+        zoomControl: false,
+        layers: [nlscTaiwan]
+      });
+
+      L.control.zoom({ position: 'topleft' }).addTo(map);
+      L.control.layers(
+        {
+          '臺灣通用電子地圖 (NLSC)': nlscTaiwan,
+          '世界街道圖 (Esri)': esriStreet,
+          'OpenStreetMap (HOT)': osmHot
+        },
+        null,
+        { position: 'topright' }
+      ).addTo(map);
+
+      stationLayerGroup = L.layerGroup().addTo(map);
+
+      // 手動拖曳地圖時暫停 GPS 自動跟隨，並顯示「回到目前定位」按鈕
+      map.on('dragstart', () => {
+        if (state.currentLandmarkKey === 'gps' && state.followUser) {
+          state.followUser = false;
+          updateRecenterButtonVisibility();
+        }
+      });
+
+      updateLandmarkOverlay(true);
+    }
+
+    /**
+     * 更新中心地標標記與半徑圓圈
+     */
+    function updateLandmarkOverlay(fitView = false) {
+      const landmark = LANDMARKS[state.currentLandmarkKey];
+
+      if (landmarkMarker) map.removeLayer(landmarkMarker);
+      if (radiusCircle) map.removeLayer(radiusCircle);
+
+      radiusCircle = L.circle([landmark.lat, landmark.lng], {
+        radius: state.radius,
+        color: '#1E3A5F',
+        weight: 2,
+        opacity: 0.6,
+        fillColor: '#1E3A5F',
+        fillOpacity: 0.08,
+        dashArray: '6, 6'
+      }).addTo(map);
+
+      if (state.currentLandmarkKey === 'gps') {
+        const headingDeg = typeof state.heading === 'number' ? state.heading : 0;
+        const gpsIcon = L.divIcon({
+          className: 'yb-marker-wrapper',
           html: `
-            <div class="station-label" style="border-color:${color};">
-              <span class="station-dot" style="background:${color};"></span>
-              <span>${iconText} ${displayNum}/${st.tot}</span>
+            <div class="gps-marker-container" title="目前位置（手機 GPS）">
+              <div class="gps-heading-cone active" style="transform: rotate(${headingDeg}deg);"></div>
+              <div class="gps-pulse-ring"></div>
+              <div class="gps-pulse-ring ring-delay"></div>
+              <div class="gps-core-dot"></div>
             </div>
           `,
-          iconSize: [78, 28],
-          iconAnchor: [39, 14]
+          iconSize: [140, 140],
+          iconAnchor: [70, 70]
         });
 
+        landmarkMarker = L.marker([landmark.lat, landmark.lng], { icon: gpsIcon, zIndexOffset: 600 })
+          .addTo(map)
+          .bindPopup(`
+            <div class="p-3">
+              <div class="text-xs font-semibold text-blue-600 mb-0.5">${state.isSimulatedGps ? '模擬 GPS 預覽' : 'GPS 即時定位'}</div>
+              <div class="text-sm font-bold text-slate-900">📡 目前位置</div>
+              <div class="text-xs text-slate-500 mt-1 tabular-nums">
+                搜尋半徑：${state.radius} 公尺
+              </div>
+            </div>
+          `);
+      } else {
+        const pinIcon = L.divIcon({
+          className: 'yb-marker-wrapper',
+          html: `<div class="landmark-pin" title="${landmark.name}">${landmark.icon}</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        });
+
+        landmarkMarker = L.marker([landmark.lat, landmark.lng], { icon: pinIcon, zIndexOffset: 500 })
+          .addTo(map)
+          .bindPopup(`
+            <div class="p-3">
+              <div class="text-xs font-semibold text-slate-500 mb-0.5">中心地標</div>
+              <div class="text-sm font-bold text-slate-900">${landmark.icon} ${landmark.name}</div>
+              <div class="text-xs text-slate-500 mt-1 tabular-nums">
+                搜尋半徑：${state.radius} 公尺
+              </div>
+            </div>
+          `);
+      }
+
+      if (fitView) {
+        map.fitBounds(radiusCircle.getBounds(), { padding: [36, 36], maxZoom: 17 });
+      }
+    }
+
+    /**
+     * 渲染半徑內的 YouBike 2.0 站點標記與 Popup
+     */
+    function renderStations() {
+      stationLayerGroup.clearLayers();
+      const landmark = LANDMARKS[state.currentLandmarkKey];
+      let inRadiusCount = 0;
+
+      state.stations.forEach((st) => {
+        const lat = Number(st.lat);
+        const lng = Number(st.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        const dist = calcDistanceMeters(landmark.lat, landmark.lng, lat, lng);
+        if (dist > state.radius) return;
+
+        inRadiusCount++;
+
+        const total = Number(st.parking_spaces) || 0;
+        const avail = Number(st.available_spaces) || 0;
+        const empty = Number(st.empty_spaces) || 0;
+
+        const isRent = state.mode === 'rent';
+        const icon = isRent ? '🚲' : '🅿️';
+        const val = isRent ? avail : empty;
+        const colorClass = getColorClass(val);
+
+        const labelIcon = L.divIcon({
+          className: 'yb-marker-wrapper',
+          html: `<div class="yb-label ${colorClass}"><span>${icon}</span><span class="tabular-nums">${val}/${total}</span></div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
+        });
+
+        const cleanName = String(st.name_tw || st.sna || 'YouBike 站點').replace(/^YouBike2\.0_/, '');
+        const district = st.district_tw ? `<span class="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md font-medium">${st.district_tw}</span>` : '';
+
         const popupHtml = `
-          <div style="font-size:13px; line-height:1.6;">
-            <strong>${st.sna}</strong><br/>
-            🚲 可借車輛：<strong>${st.sbi}</strong> 輛<br/>
-            🅿️ 停車空位：<strong>${st.bemp}</strong> 位<br/>
-            📊 總車柱數：${st.tot} 柱<br/>
-            📏 距離目前位置：約 <strong>${st.dist}</strong> 公尺
+          <div class="p-3.5 text-slate-800">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div class="text-sm font-bold leading-snug text-slate-900">${cleanName}</div>
+              ${district}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center my-2.5">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl py-1.5 px-1">
+                <div class="text-[10px] text-emerald-700 font-semibold">可借車輛</div>
+                <div class="text-base font-extrabold text-emerald-700 tabular-nums">${avail}</div>
+              </div>
+              <div class="bg-blue-50 border border-blue-200 rounded-xl py-1.5 px-1">
+                <div class="text-[10px] text-blue-700 font-semibold">停車空位</div>
+                <div class="text-base font-extrabold text-blue-700 tabular-nums">${empty}</div>
+              </div>
+              <div class="bg-slate-100 border border-slate-200 rounded-xl py-1.5 px-1">
+                <div class="text-[10px] text-slate-600 font-semibold">總車柱</div>
+                <div class="text-base font-extrabold text-slate-800 tabular-nums">${total}</div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-500 flex items-center justify-between pt-2 border-t border-slate-100">
+              <span>距離中心地標</span>
+              <span class="font-bold text-slate-800 tabular-nums">約 ${dist} 公尺</span>
+            </div>
           </div>
         `;
 
-        L.marker([st.lat, st.lng], { icon: markerIcon })
+        L.marker([lat, lng], { icon: labelIcon })
           .bindPopup(popupHtml)
-          .addTo(stationsLayer);
+          .addTo(stationLayerGroup);
       });
+
+      stationCount.textContent = inRadiusCount;
     }
 
-    // ====== 5. 定位切換（智慧偵測電腦/手機 + GPS 即時追蹤 watchPosition） ======
-    const locLandmarkBtn = document.getElementById("locLandmarkBtn");
-    const locGpsBtn = document.getElementById("locGpsBtn");
-    const landmarkSelect = document.getElementById("landmarkSelect");
-    const landmarkBox = document.getElementById("landmarkBox");
+    /**
+     * 更新右下角資料來源狀態徽章
+     */
+    function updateStatusBadge(isLive, updateTime) {
+      state.isLiveApi = isLive;
+      state.lastUpdated = updateTime;
+      lastUpdatedEl.textContent = formatTime(updateTime);
 
-    function stopGpsTracking() {
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
+      sourceDot.classList.remove('animate-pulse', 'bg-amber-500', 'bg-emerald-500', 'bg-sky-500');
+      if (isLive) {
+        sourceDot.classList.add('bg-emerald-500');
+        sourceText.textContent = '即時 API';
+      } else {
+        sourceDot.classList.add('bg-sky-500');
+        sourceText.textContent = '備援示範資料';
       }
-      hasFirstGpsFix = false;
     }
 
-    function useLandmark() {
-      stopGpsTracking();
-      locMode = "landmark";
-      locLandmarkBtn.classList.add("active");
-      locGpsBtn.classList.remove("active");
-      landmarkBox.style.display = "block";
-      const [lat, lng] = landmarkSelect.value.split(",").map(Number);
-      currentLat = lat;
-      currentLng = lng;
-      autoFollow = true;
-      centerMap(currentLat, currentLng, 16);
+    /**
+     * 串接官方 YouBike 2.0 API，失敗時自動切換備援示範資料
+     */
+    async function fetchYouBikeData() {
+      refreshBtn.disabled = true;
+      refreshIcon.classList.add('animate-spin', 'inline-block');
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+        const res = await fetch(YOUBIKE_API_URL, {
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          throw new Error('API 回傳格式異常');
+        }
+
+        state.stations = data.map((s) => ({
+          station_no: s.station_no,
+          name_tw: s.name_tw,
+          district_tw: s.district_tw || '',
+          lat: Number(s.lat),
+          lng: Number(s.lng),
+          parking_spaces: Number(s.parking_spaces ?? 0),
+          available_spaces: Number(s.available_spaces ?? 0),
+          empty_spaces: Number(s.empty_spaces ?? 0)
+        }));
+
+        updateStatusBadge(true, new Date());
+      } catch (err) {
+        console.warn('無法取得官方即時 API，切換至備援示範資料：', err);
+        state.stations = FALLBACK_STATIONS.map((st) => ({ ...st }));
+        updateStatusBadge(false, new Date());
+      } finally {
+        renderStations();
+        refreshBtn.disabled = false;
+        refreshIcon.classList.remove('animate-spin', 'inline-block');
+      }
+    }
+
+    /**
+     * 更新借車 / 還車膠囊按鈕外觀
+     */
+    function setMode(mode) {
+      state.mode = mode;
+      if (mode === 'rent') {
+        modeRentBtn.className = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm';
+        modeReturnBtn.className = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-brand-border';
+      } else {
+        modeReturnBtn.className = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-brand-primary text-white shadow-sm';
+        modeRentBtn.className = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-brand-border';
+      }
       renderStations();
     }
 
-    function useGps() {
-      stopGpsTracking();
-      locMode = "gps";
-      locGpsBtn.classList.add("active");
-      locLandmarkBtn.classList.remove("active");
-      landmarkBox.style.display = "none";
-      autoFollow = true;
+    /**
+     * 開啟動態 QR Code 彈窗（使用 window.location.href）
+     */
+    function openQrModal() {
+      const currentUrl = window.location.href;
+      qrcodeBox.innerHTML = '';
+      qrUrlText.textContent = currentUrl;
 
-      if (!navigator.geolocation) {
-        alert("此瀏覽器不支援 GPS 定位，已自動退回預設地標。");
-        useLandmark();
+      try {
+        new QRCode(qrcodeBox, {
+          text: currentUrl,
+          width: 180,
+          height: 180,
+          colorDark: '#1E3A5F',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } catch (err) {
+        console.error('QR Code 產生失敗：', err);
+        qrcodeBox.innerHTML = '<span class="text-xs text-red-600">無法產生 QR Code</span>';
+      }
+
+      qrModal.classList.remove('hidden');
+    }
+
+    function closeQrModal() {
+      qrModal.classList.add('hidden');
+    }
+
+    function downloadQrPng() {
+      const canvas = qrcodeBox.querySelector('canvas');
+      const img = qrcodeBox.querySelector('img');
+      let dataUrl = '';
+
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (img && img.src) {
+        dataUrl = img.src;
+      }
+
+      if (!dataUrl) return;
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = 'deguang-youbike-qrcode.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // 綁定事件監聽
+    landmarkSelect.addEventListener('change', (e) => {
+      const selected = e.target.value;
+      if (selected === 'gps') {
+        startGpsTracking(false);
         return;
       }
+      stopGpsTracking();
+      hideGpsMessage();
+      state.currentLandmarkKey = selected;
+      updateLandmarkOverlay(true);
+      renderStations();
+    });
 
-      watchId = navigator.geolocation.watchPosition(
-        (pos) => {
-          currentLat = pos.coords.latitude;
-          currentLng = pos.coords.longitude;
-          renderStations();
+    recenterGpsBtn.addEventListener('click', () => {
+      if (!state.hasGpsFix || !map) return;
+      state.followUser = true;
+      map.invalidateSize();
+      map.setView([LANDMARKS.gps.lat, LANDMARKS.gps.lng], 16, { animate: true });
+      updateRecenterButtonVisibility();
+    });
 
-          if (!hasFirstGpsFix) {
-            hasFirstGpsFix = true;
-            centerMap(currentLat, currentLng, 16);
-          } else if (autoFollow) {
-            map.invalidateSize();
-            map.panTo([currentLat, currentLng]);
-          }
-        },
-        () => {
-          alert("無法取得 GPS 定位（未授權或無訊號），已自動退回德光中學地標。");
-          useLandmark();
-        },
-        {
-          enableHighAccuracy: true,
-          maximumAge: 2000,
-          timeout: 10000
+    compassBtn.addEventListener('click', handleCompassClick);
+
+    radiusSlider.addEventListener('input', (e) => {
+      state.radius = Number(e.target.value);
+      radiusValue.textContent = state.radius;
+      updateLandmarkOverlay(false);
+      renderStations();
+    });
+
+    modeRentBtn.addEventListener('click', () => setMode('rent'));
+    modeReturnBtn.addEventListener('click', () => setMode('return'));
+    refreshBtn.addEventListener('click', () => fetchYouBikeData());
+
+    openQrBtn.addEventListener('click', openQrModal);
+    closeQrBtn.addEventListener('click', closeQrModal);
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) closeQrModal();
+    });
+    downloadQrBtn.addEventListener('click', downloadQrPng);
+
+    // 頁面載入後初始化地圖、抓資料，並依裝置智慧決定預設位置
+    window.addEventListener('load', () => {
+      initMap();
+      fetchYouBikeData();
+
+      if (isMobileDevice()) {
+        startGpsTracking(true);
+        if (typeof DeviceOrientationEvent === 'undefined' || typeof DeviceOrientationEvent.requestPermission !== 'function') {
+          attachOrientationListeners();
         }
-      );
-    }
-
-    locLandmarkBtn.addEventListener("click", useLandmark);
-    locGpsBtn.addEventListener("click", useGps);
-    landmarkSelect.addEventListener("change", useLandmark);
-
-    // 搜尋半徑滑桿
-    const radiusRange = document.getElementById("radiusRange");
-    const radiusValue = document.getElementById("radiusValue");
-    radiusRange.addEventListener("input", () => {
-      currentRadius = parseInt(radiusRange.value, 10);
-      radiusValue.textContent = `${currentRadius}m`;
-      renderStations();
+      } else {
+        state.currentLandmarkKey = 'deguang';
+        landmarkSelect.value = 'deguang';
+      }
     });
-
-    // 借車 / 還車 模式切換
-    const modeRentBtn = document.getElementById("modeRentBtn");
-    const modeReturnBtn = document.getElementById("modeReturnBtn");
-    modeRentBtn.addEventListener("click", () => {
-      currentMode = "rent";
-      modeRentBtn.classList.add("active");
-      modeReturnBtn.classList.remove("active");
-      renderStations();
-    });
-    modeReturnBtn.addEventListener("click", () => {
-      currentMode = "return";
-      modeReturnBtn.classList.add("active");
-      modeRentBtn.classList.remove("active");
-      renderStations();
-    });
-
-    // 重新整理車況 & 回到目前定位（恢復自動跟隨）
-    document.getElementById("refreshBtn").addEventListener("click", fetchStations);
-    document.getElementById("recenterBtn").addEventListener("click", () => {
-      autoFollow = true;
-      centerMap(currentLat, currentLng, 16);
-    });
-
-    // ====== 6. QR Code 彈出視窗與 PNG 下載 ======
-    const qrModal = document.getElementById("qrModal");
-    const qrcodeBox = document.getElementById("qrcodeBox");
-    const currentUrlText = document.getElementById("currentUrlText");
-
-    document.getElementById("openQrBtn").addEventListener("click", () => {
-      const url = window.location.href;
-      currentUrlText.textContent = url;
-      qrcodeBox.innerHTML = "";
-      new QRCode(qrcodeBox, { text: url, width: 180, height: 180 });
-      qrModal.classList.add("open");
-    });
-
-    document.getElementById("closeQrBtn").addEventListener("click", () => {
-      qrModal.classList.remove("open");
-    });
-
-    document.getElementById("downloadQrBtn").addEventListener("click", () => {
-      const canvas = qrcodeBox.querySelector("canvas");
-      const img = qrcodeBox.querySelector("img");
-      const dataUrl = canvas ? canvas.toDataURL("image/png") : img?.src;
-      if (!dataUrl) return;
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = "youbike-map-qrcode.png";
-      a.click();
-    });
-
-    // ====== 7. 啟動流程（手機自動嘗試 GPS 即時追蹤、電腦預設德光中學） ======
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    fetchStations();
-    if (isMobile) {
-      useGps();
-    } else {
-      centerMap(currentLat, currentLng, 16);
-    }
   </script>
 </body>
 </html>
