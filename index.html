@@ -53,12 +53,14 @@
   </script>
 
   <style>
-    /* 4 色主題配色系統：日後只需修改這 4 個色碼即可套用專屬色票 */
+    /* 4 色主題配色系統（Pantone：Rhapsody / Aqua Splash / Macaw Green / Coral Reef） */
     :root {
-      --brand-primary: #1E3A5F; /* 主色：深海軍藍 */
-      --brand-accent: #2563EB;  /* 強調色：亮寶藍 */
-      --brand-surface: #F1F5F9; /* 淺底色：霧灰藍 */
-      --brand-border: #CBD5E1;  /* 邊框色：柔灰藍 */
+      --brand-primary: #8F79A3; /* 主色：Rhapsody（優雅紫） */
+      --brand-accent: #83C5C9;  /* 強調色：Aqua Splash（水漾藍綠） */
+      --brand-surface: #F3F6F1; /* 淺底色：Macaw Green 極淺調 */
+      --brand-border: #D9DFC8;  /* 邊框色：柔和綠灰 */
+      --brand-green: #93A947;   /* 輔色：Macaw Green */
+      --brand-coral: #E6967D;   /* 點綴色：Coral Reef */
     }
 
     html, body {
@@ -975,11 +977,11 @@
 
       radiusCircle = L.circle([landmark.lat, landmark.lng], {
         radius: state.radius,
-        color: '#1E3A5F',
+        color: '#8F79A3',
         weight: 2,
-        opacity: 0.6,
-        fillColor: '#1E3A5F',
-        fillOpacity: 0.08,
+        opacity: 0.8,
+        fillColor: '#83C5C9',
+        fillOpacity: 0.24,
         dashArray: '6, 6'
       }).addTo(map);
 
@@ -1201,7 +1203,7 @@
           text: currentUrl,
           width: 180,
           height: 180,
-          colorDark: '#1E3A5F',
+          colorDark: '#8F79A3',
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.H
         });
